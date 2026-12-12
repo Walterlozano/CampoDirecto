@@ -9,6 +9,7 @@ import { Recuperar, Restablecer } from './paginas/Contrasena.tsx';
 import { Cuenta } from './paginas/Cuenta.tsx';
 import { Documentacion } from './paginas/Documentacion.tsx';
 import { Entregas } from './paginas/Entregas.tsx';
+import { Estado } from './paginas/Estado.tsx';
 import { FichaProducto } from './paginas/FichaProducto.tsx';
 import { Finalizar } from './paginas/Finalizar.tsx';
 import { Ingresar } from './paginas/Ingresar.tsx';
@@ -58,6 +59,7 @@ export function App() {
         <Route path="ayuda" element={<Ayuda />} />
         <Route path="ayuda/entregas" element={<Entregas />} />
         <Route path="accesibilidad" element={<Accesibilidad />} />
+        <Route path="estado" element={<Estado />} />
         <Route path="documentacion" element={<Documentacion />} />
         <Route path="*" element={<NoEncontrada />} />
       </Route>
