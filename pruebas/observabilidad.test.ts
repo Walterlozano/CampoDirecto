@@ -65,6 +65,10 @@ describe('registro sin datos sensibles', () => {
     });
   });
 
+  it('no escribe un código vacío', () => {
+    expect(describirError({ message: 'TypeError: Failed to fetch', code: '' })).toEqual({ tipo: 'Error', mensaje: 'TypeError: Failed to fetch' });
+  });
+
   it('nombra las consultas sin el id del usuario', () => {
     expect(nombreConsulta(['privado', ID, 'pedidos'])).toBe('privado/pedidos');
     expect(nombreConsulta(['productos'])).toBe('productos');

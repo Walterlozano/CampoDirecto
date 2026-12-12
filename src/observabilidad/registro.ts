@@ -56,7 +56,7 @@ export function describirError(error: unknown): Record<string, unknown> {
     tipo: typeof e.name === 'string' ? e.name : 'Error',
     mensaje: limpiarTexto(String(e.message ?? '')),
   };
-  if (typeof e.code === 'string' || typeof e.code === 'number') datos.codigo = e.code;
+  if ((typeof e.code === 'string' && e.code) || typeof e.code === 'number') datos.codigo = e.code;
   if (typeof e.status === 'number') datos.estadoHttp = e.status;
   if (e.cause !== undefined && e.cause !== null) datos.causa = describirError(e.cause);
   return datos;
