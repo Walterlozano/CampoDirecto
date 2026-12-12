@@ -47,8 +47,11 @@ export function limpiar(valor: unknown, profundidad = 0): unknown {
   );
 }
 
+const MAX_PROFUNDIDAD_CAUSA = 4;
+
 /** Lo útil de un error para investigarlo, sin la pila completa ni datos de la persona. */
-export function describirError(error: unknown): Record<string, unknown> {
+function describirErrorRecursivo(error: unknown, profundidad: number): Record<string, unknown> {
+  if (profundidad > MAX_PROFUNDIDAD_CAUSA) return { tipo: 'Error', mensaje: '[causa truncada]' };
   if (!(error instanceof Error) && (typeof error !== 'object' || error === null))
     return { tipo: typeof error, mensaje: limpiarTexto(String(error)) };
   const e = error as { name?: unknown; message?: unknown; code?: unknown; status?: unknown; cause?: unknown };
@@ -58,8 +61,12 @@ export function describirError(error: unknown): Record<string, unknown> {
   };
   if ((typeof e.code === 'string' && e.code) || typeof e.code === 'number') datos.codigo = e.code;
   if (typeof e.status === 'number') datos.estadoHttp = e.status;
-  if (e.cause !== undefined && e.cause !== null) datos.causa = describirError(e.cause);
+  if (e.cause !== undefined && e.cause !== null) datos.causa = describirErrorRecursivo(e.cause, profundidad + 1);
   return datos;
+}
+
+export function describirError(error: unknown): Record<string, unknown> {
+  return describirErrorRecursivo(error, 0);
 }
 
 const MAXIMO_RECIENTES = 50;

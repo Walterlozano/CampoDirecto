@@ -65,6 +65,21 @@ describe('registro sin datos sensibles', () => {
     });
   });
 
+  it('limita la profundidad de causas cíclicas', () => {
+    const primero: Error & { cause?: unknown } = new Error('primero');
+    const segundo = new Error('segundo', { cause: primero });
+    primero.cause = segundo;
+
+    const descripcion = describirError(primero);
+
+    expect(descripcion).toMatchObject({
+      tipo: 'Error',
+      mensaje: 'primero',
+      causa: { tipo: 'Error', mensaje: 'segundo' },
+    });
+    expect(JSON.stringify(descripcion)).toContain('[causa truncada]');
+  });
+
   it('no escribe un código vacío', () => {
     expect(describirError({ message: 'TypeError: Failed to fetch', code: '' })).toEqual({ tipo: 'Error', mensaje: 'TypeError: Failed to fetch' });
   });
