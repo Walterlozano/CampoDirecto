@@ -7,6 +7,8 @@ import type { Servicios } from './repositorio.ts';
 
 export function crearServicios(url: string, clave: string): Servicios {
   // Todas las llamadas pasan por fetchVigilado: tiempo límite y registro de fallos de la API.
-  const bd = createClient(url, clave, { global: { fetch: fetchVigilado() } });
+  // Una sola capa de reintentos: la de TanStack Query (main.tsx). Con los reintentos propios de supabase-js
+  // (hasta 3, con esperas de 1, 2 y 4 s) sumados, una API caída dejaba la pantalla cargando mucho más tiempo.
+  const bd = createClient(url, clave, { global: { fetch: fetchVigilado() }, db: { retry: false } });
   return { repositorio: crearRepositorioSupabase(bd), cuentas: crearCuentasSupabase(bd), pedidos: crearPedidosSupabase(bd) };
 }

@@ -146,4 +146,18 @@ describe('integración: fallo de la API de pedidos', () => {
     expect(evento).toMatchObject({ metodo: 'GET', ruta: '/rest/v1/pedidos', estadoHttp: 404, codigo: 'PGRST205' });
     expect(JSON.stringify(recientes())).not.toContain('sb_publishable_de_prueba');
   });
+
+  it('sin red, la consulta falla de inmediato (un intento; los reintentos los decide TanStack Query)', async () => {
+    let llamadas = 0;
+    globalThis.fetch = async () => {
+      llamadas++;
+      throw new TypeError('Failed to fetch');
+    };
+    const { pedidos } = crearServicios('https://ejemplo.supabase.co', 'sb_publishable_de_prueba');
+    const inicio = performance.now();
+    await expect(pedidos.misPedidos()).rejects.toThrow('Revisa tu conexión');
+    expect(llamadas).toBe(1);
+    expect(performance.now() - inicio).toBeLessThan(500);
+    expect(recientes()[0]).toMatchObject({ evento: 'api_inalcanzable', ruta: '/rest/v1/pedidos' });
+  });
 });
