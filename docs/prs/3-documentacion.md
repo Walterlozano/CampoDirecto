@@ -9,8 +9,11 @@ riesgos ni el proceso de CI/CD. Tampoco había reglas de trabajo en equipo ni un
 
 ## Cambios
 
-- `README.md`: propósito, usuarios, recorrido principal, arquitectura, reglas, instalación, configuración, ejecución,
-  pruebas, decisiones, CI/CD y artefactos.
+- `README.md`: reescrito para describir el proyecto: problema, propuesta, usuarios, cómo funciona una compra, reglas,
+  cómo está construido, decisiones del equipo, calidad, avance y equipo.
+- `docs/instalacion.md`: los pasos técnicos que antes estaban en el README (modo de ejemplo, Supabase, configuración,
+  Docker, comandos y estructura del código). Además corrige el paso de Supabase, que no mencionaba la migración de
+  pedidos.
 - `docs/arquitectura.md`: responsabilidades, dependencias, 5 riesgos, el riesgo priorizado (R1) y las decisiones D1–D3
   con beneficios y limitaciones.
 - `docs/reglas-de-negocio.md`: RN1–RN7, con casos válidos, inválidos y límite, y la prueba que cubre cada uno.
@@ -24,7 +27,7 @@ riesgos ni el proceso de CI/CD. Tampoco había reglas de trabajo en equipo ni un
 
 ## Cómo comprobarlo
 
-1. Leer el README de principio a fin y seguir «Empezar» en un equipo limpio.
+1. Leer el README de principio a fin y seguir «Probarlo»; luego `docs/instalacion.md` en un equipo limpio.
 2. Verificar que cada prueba citada en `docs/reglas-de-negocio.md` existe (`npx vitest run -t "solo se cancela"`).
 3. Seguir `docs/sustentacion.md` como ensayo.
 

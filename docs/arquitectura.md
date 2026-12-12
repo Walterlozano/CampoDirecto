@@ -111,5 +111,5 @@ Supabase con RLS de solo inserción.
 
 ### Decisiones de producto (equipo)
 
-Están en el README: un pedido por finca; el productor entrega; los estados Rechazado y Cancelado devuelven el inventario;
+Están en el README («Principales decisiones del equipo»): un pedido por finca; el productor entrega; los estados Rechazado y Cancelado devuelven el inventario;
 el productor no compra.

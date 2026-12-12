@@ -87,7 +87,7 @@ git push -u origin fix/texto-pedidos
 
 ## 5. Docker y observabilidad (3 min)
 
-1. **Docker** (README, sección Docker): `docker compose ps` con todo en *healthy*. Abrir http://localhost:8080 y
+1. **Docker** ([instalacion.md](instalacion.md), sección Docker): `docker compose ps` con todo en *healthy*. Abrir http://localhost:8080 y
    http://localhost:8080/salud.
    - Persistencia: crear una cuenta, ejecutar `docker compose down && docker compose up -d` y comprobar que la cuenta
      sigue.
