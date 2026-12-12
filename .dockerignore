@@ -1,0 +1,26 @@
+# Lista blanca: al contexto de construcción solo entra lo que el frontend necesita para compilar.
+# Así nunca se cuelan .env, node_modules, dist ni datos locales.
+*
+!package.json
+!package-lock.json
+!index.html
+!tsconfig.json
+!vite.config.ts
+!public/
+!src/
+!scripts/
+!pruebas/
+!docker/nginx/frontend.conf
+# Los leen las pruebas (etapa "pruebas" del Dockerfile). No tienen secretos.
+!supabase/
+!compose.yaml
+!Dockerfile
+!.dockerignore
+
+# Por si acaso, aunque estén dentro de una carpeta permitida.
+**/node_modules
+**/.env
+**/.env.*
+**/*.log
+# Va después de **/.env.*: en .dockerignore gana la última regla que coincide.
+!.env.example

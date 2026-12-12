@@ -1,0 +1,10 @@
+# Todo el texto en el repositorio va con LF: CI corre en Linux y los contenedores también.
+* text=auto eol=lf
+*.png binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+
+# Los archivos que se montan en contenedores Linux van siempre con LF, también al clonar en Windows.
+*.sh text eol=lf
+docker/** text eol=lf

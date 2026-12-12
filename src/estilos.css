@@ -1,0 +1,217 @@
+@import 'tailwindcss';
+
+/* Con letra grande o más espacio, el contenido necesita más ancho. */
+@custom-variant amplio (html:is([data-texto='grande'], [data-texto='muy-grande'], [data-espaciado='amplio']) &);
+@custom-variant not-amplio (html:not([data-texto='grande'], [data-texto='muy-grande'], [data-espaciado='amplio']) &);
+
+/* Sistema visual de CampoDirecto. Los contrastes se comprueban en pruebas/contraste.test.ts. */
+@theme {
+  --color-*: initial;
+  --color-fondo: #ffffff;
+  --color-relleno: #f4f8f2;
+  --color-marca: #2f6b3a;
+  --color-profundo: #1f4d2b;
+  --color-verde-claro: #e3eee1;
+  --color-fuerte: #1f2a22;
+  --color-debil: #55625a;
+  --color-trazo-fuerte: #76837b;
+  --color-trazo-debil: #dce4de;
+  --color-ambar: #e8a317;
+  --color-ambar-claro: #fff3d6;
+  --color-ambar-oscuro: #6b4200;
+  --color-tierra-claro: #f3e9dc;
+  --color-error: #b3261e;
+
+  --font-titulo: 'Poppins', Arial, sans-serif;
+  --font-cuerpo: 'Inter', Arial, sans-serif;
+
+  --text-*: initial;
+  --text-h1: 2.5rem;
+  --text-h1--line-height: 3rem;
+  --text-h2: 2rem;
+  --text-h2--line-height: 2.5rem;
+  --text-h3: 1.5rem;
+  --text-h3--line-height: 2rem;
+  --text-h4: 1.25rem;
+  --text-h4--line-height: 1.75rem;
+  --text-cuerpo: 1rem;
+  --text-cuerpo--line-height: 1.5rem;
+  --text-apoyo: 0.875rem;
+  --text-apoyo--line-height: 1.25rem;
+  --text-etiqueta: 0.75rem;
+  --text-etiqueta--line-height: 1rem;
+
+  --shadow-suave: 0 1px 2px rgb(31 42 34 / 6%), 0 6px 16px -6px rgb(31 42 34 / 12%);
+  --shadow-alta: 0 2px 4px rgb(31 42 34 / 6%), 0 18px 36px -12px rgb(31 42 34 / 24%);
+
+  --animate-entrar: entrar 220ms ease-out;
+  @keyframes entrar {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  --animate-panel: panel 220ms ease-out;
+  @keyframes panel {
+    from {
+      transform: translateX(100%);
+    }
+  }
+}
+
+@layer base {
+  html {
+    /* Que el foco nunca quede tapado por las barras fijas. */
+    scroll-padding: 5rem 0 12rem;
+  }
+  body {
+    background: var(--color-fondo);
+    color: var(--color-fuerte);
+    font-family: var(--font-cuerpo);
+    font-size: 1rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  body:has(dialog[open]) {
+    overflow: hidden;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-titulo);
+    text-wrap: balance;
+  }
+  h1,
+  h2 {
+    letter-spacing: -0.015em;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  ::placeholder {
+    color: var(--color-debil);
+    opacity: 1;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-profundo);
+    outline-offset: 2px;
+  }
+  .sobre-verde :focus-visible {
+    outline-color: var(--color-fondo);
+  }
+  .sobre-verde .bg-fondo :focus-visible {
+    outline-color: var(--color-profundo);
+  }
+  main:focus {
+    outline: none;
+  }
+  dialog::backdrop {
+    background: rgb(31 42 34 / 55%);
+  }
+
+  /* Opciones de accesibilidad: los atributos los pone src/estado/accesibilidad.tsx. */
+  html[data-texto='grande'] {
+    font-size: 125%;
+  }
+  html[data-texto='muy-grande'] {
+    font-size: 150%;
+    /* Los títulos ya son grandes: crecen menos para no partir palabras. */
+    --text-h1: 1.75rem;
+    --text-h1--line-height: 2.25rem;
+    --text-h2: 1.5rem;
+    --text-h2--line-height: 2rem;
+    --text-h3: 1.375rem;
+  }
+  html[data-contraste='alto'] {
+    --color-relleno: #ffffff;
+    --color-marca: #17401f;
+    --color-profundo: #0f2e17;
+    --color-verde-claro: #e3eee1;
+    --color-fuerte: #000000;
+    --color-debil: #1f2a22;
+    --color-trazo-fuerte: #1f2a22;
+    --color-trazo-debil: #55625a;
+    --color-ambar-oscuro: #4a2e00;
+    --color-error: #8c1510;
+  }
+  html[data-movimiento='reducido'] *,
+  html[data-movimiento='reducido'] ::backdrop {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  html:is([data-texto='grande'], [data-texto='muy-grande'], [data-espaciado='amplio']) body {
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+  /* Valores de WCAG 1.4.12 (espaciado del texto). */
+  html[data-espaciado='amplio'] :not(svg *, .sin-espaciar, .sin-espaciar *) {
+    line-height: 1.6 !important;
+    letter-spacing: 0.12em !important;
+    word-spacing: 0.16em !important;
+  }
+  .sin-espaciar {
+    letter-spacing: normal;
+    word-spacing: normal;
+    hyphens: none;
+    white-space: nowrap;
+  }
+  html[data-enlaces='resaltados'] a {
+    text-decoration: underline 2px !important;
+    text-underline-offset: 4px;
+  }
+}
+
+@layer components {
+  .contenedor {
+    @apply mx-auto w-full max-w-7xl px-4 md:px-6;
+  }
+  .boton {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-2 px-5 py-2 text-center font-titulo text-cuerpo font-medium transition-colors disabled:cursor-not-allowed;
+  }
+  .boton-primario {
+    @apply border-marca bg-marca text-fondo hover:border-profundo hover:bg-profundo active:bg-profundo disabled:border-trazo-debil disabled:bg-trazo-debil disabled:text-debil;
+  }
+  html[data-contraste='alto'] .boton-primario:disabled {
+    @apply border-dashed border-fuerte bg-fondo text-fuerte;
+  }
+  .boton-contorno {
+    @apply border-marca bg-fondo text-marca hover:bg-verde-claro hover:text-profundo;
+  }
+  .boton-claro {
+    @apply border-fondo bg-fondo text-profundo hover:border-verde-claro hover:bg-verde-claro;
+  }
+  .boton-grande {
+    @apply min-h-13 px-7;
+  }
+  .enlace {
+    @apply font-medium text-marca underline underline-offset-4 hover:text-profundo;
+  }
+  .campo {
+    @apply min-h-12 w-full rounded-xl border border-trazo-fuerte bg-fondo px-4 text-cuerpo text-fuerte;
+  }
+  .tarjeta {
+    @apply rounded-2xl border border-trazo-debil bg-fondo;
+  }
+  .chip {
+    @apply inline-flex min-h-11 items-center gap-2 rounded-full border border-trazo-fuerte bg-fondo px-4 text-apoyo font-medium whitespace-nowrap text-fuerte transition-colors hover:border-marca hover:bg-verde-claro;
+  }
+  .chip[aria-current='true'] {
+    @apply border-marca bg-marca text-fondo;
+  }
+  .insignia {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-etiqueta font-semibold;
+  }
+  .velo-portada {
+    background:
+      linear-gradient(rgb(16 26 20 / 62%), rgb(16 26 20 / 0%) 11rem),
+      radial-gradient(64rem 25rem at 50% 48%, rgb(16 26 20 / 60%) 35%, rgb(16 26 20 / 0%) 100%),
+      rgb(16 26 20 / 12%);
+  }
+  html[data-contraste='alto'] .velo-portada {
+    background: rgb(0 0 0 / 80%);
+  }
+  .titulo-seccion {
+    @apply text-h3 font-semibold md:text-h2;
+  }
+}

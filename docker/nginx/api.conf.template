@@ -1,0 +1,110 @@
+# Puerta de entrada de la API (cumple el papel de Kong en Supabase).
+# Es una plantilla: al arrancar, la imagen de nginx reemplaza las variables ANON_KEY, SERVICE_ROLE_KEY y SITE_URL
+# (escritas con llaves y signo de dólar) por las del entorno (NGINX_ENVSUBST_FILTER limita cuáles). Las variables de nginx, como $host, no se tocan.
+#
+#   /auth/v1/*  -> auth:9999  (GoTrue)
+#   /rest/v1/*  -> rest:3000  (PostgREST)
+
+# Qué clave trae la petición. Sin una clave válida no se entra (como key-auth en Kong).
+map $http_apikey $rol_apikey {
+    default                 "";
+    "${ANON_KEY}"           anon;
+    "${SERVICE_ROLE_KEY}"   service_role;
+}
+
+# CORS: solo el frontend (SITE_URL) puede llamar a la API desde el navegador.
+map $http_origin $cors_origen {
+    default         "";
+    "${SITE_URL}"   $http_origin;
+}
+
+server {
+    listen 8000;
+    server_name _;
+    server_tokens off;
+    client_max_body_size 10m;
+    # Para las respuestas que da nginx (401, 404). Las de auth y rest traen su propio Content-Type.
+    default_type application/json;
+
+    # DNS interno de Docker. Con variables, nginx vuelve a resolver el nombre si el contenedor se recrea.
+    resolver 127.0.0.11 valid=10s ipv6=off;
+    set $auth_upstream http://auth:9999;
+    set $rest_upstream http://rest:3000;
+
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host $host;
+
+    # GoTrue y PostgREST mandan sus propias cabeceras CORS: se reemplazan por las de aquí para no duplicarlas.
+    proxy_hide_header Access-Control-Allow-Origin;
+    proxy_hide_header Access-Control-Allow-Credentials;
+    proxy_hide_header Access-Control-Allow-Headers;
+    proxy_hide_header Access-Control-Allow-Methods;
+    proxy_hide_header Access-Control-Expose-Headers;
+    proxy_hide_header Access-Control-Max-Age;
+
+    add_header Access-Control-Allow-Origin $cors_origen always;
+    add_header Access-Control-Allow-Methods "GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD" always;
+    add_header Access-Control-Allow-Headers $http_access_control_request_headers always;
+    add_header Access-Control-Expose-Headers "Content-Range, Content-Location, Location, Preference-Applied, X-Supabase-Api-Version" always;
+    add_header Access-Control-Max-Age 3600 always;
+    add_header Vary Origin always;
+    add_header X-Content-Type-Options "nosniff" always;
+
+    location = /health {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    # Enlaces que llegan por correo o desde otro sitio: se abren en el navegador y no traen apikey.
+    location ~ ^/auth/v1/(?:verify|callback|authorize|\.well-known/) {
+        if ($request_method = OPTIONS) {
+            return 204;
+        }
+        rewrite ^/auth/v1/(.*)$ /$1 break;
+        proxy_pass $auth_upstream;
+    }
+
+    location /auth/v1/ {
+        if ($request_method = OPTIONS) {
+            return 204;
+        }
+        if ($rol_apikey = "") {
+            return 401 '{"message":"Invalid API key"}';
+        }
+        rewrite ^/auth/v1/(.*)$ /$1 break;
+        proxy_pass $auth_upstream;
+    }
+
+    # La descripción OpenAPI de todo el esquema solo con la clave de servicio, como en Supabase.
+    location = /rest/v1/ {
+        if ($request_method = OPTIONS) {
+            return 204;
+        }
+        if ($rol_apikey != "service_role") {
+            return 401 '{"message":"Invalid API key"}';
+        }
+        rewrite ^ / break;
+        proxy_pass $rest_upstream;
+    }
+
+    location /rest/v1/ {
+        if ($request_method = OPTIONS) {
+            return 204;
+        }
+        if ($rol_apikey = "") {
+            return 401 '{"message":"Invalid API key"}';
+        }
+        rewrite ^/rest/v1/(.*)$ /$1 break;
+        proxy_pass $rest_upstream;
+    }
+
+    location / {
+        return 404 '{"message":"Not found"}';
+    }
+}
