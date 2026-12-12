@@ -20,6 +20,8 @@ COPY . .
 # solo la URL de la API y la clave publicable (anon). Vacías, la app usa los datos de ejemplo.
 ARG VITE_SUPABASE_URL=""
 ARG VITE_SUPABASE_PUBLISHABLE_KEY=""
+# Commit del código (CI lo pasa con --build-arg); queda en /version.json y en la página /estado.
+ARG VITE_VERSION=local
 RUN npm run build
 
 # Etapa opcional para CI: docker build --target pruebas .
@@ -32,4 +34,4 @@ COPY docker/nginx/frontend.conf /etc/nginx/conf.d/default.conf
 COPY --from=construccion /app/dist /usr/share/nginx/html
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD wget -q --spider http://127.0.0.1:8080/ || exit 1
+    CMD wget -q --spider http://127.0.0.1:8080/salud || exit 1
