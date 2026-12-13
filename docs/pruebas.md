@@ -11,15 +11,15 @@ No necesitan Supabase ni Docker. Las de base de datos aplican las migraciones re
 
 ## Resultado actual
 
-Ejecución del 11 dic. 2026, commit de la rama `docs/entrega-final`: **136 pruebas, 136 correctas, 0 fallidas, en 9
-archivos**. CI guarda el mismo resultado como `reporte-pruebas-<sha>` (formato JUnit).
+Ejecución del 13 dic. 2026, commit `f20b40c` de `feature/observabilidad`: **137 pruebas, 137 correctas, 0 fallidas, en 9
+archivos**. CI guarda el mismo resultado como artefacto `reporte-pruebas-<sha>` (formato JUnit).
 
 | Archivo | Pruebas | Qué cubre | Tipo |
 |---|---|---|---|
 | `base-de-datos.test.ts` | 36 | Migraciones, seed, RLS, cuentas, y las funciones `crear_pedidos` y `cancelar_pedido` (RN1–RN7) | Integración: SQL real + roles + RLS |
 | `dominio.test.ts` | 14 | Formato, búsqueda, filtros, cobertura, menú por rol, carrito (RN2) | Unitarias |
 | `pedidos.test.ts` | 9 | Reglas de pedidos (RN1, RN3), servicio de ejemplo de punta a punta, traducción de Supabase | Unitarias + integración |
-| `observabilidad.test.ts` | 15 | Ocultamiento de datos sensibles, registro de la API, tiempo límite, disponibilidad, fallo de API | Unitarias + integración |
+| `observabilidad.test.ts` | 16 | Ocultamiento de datos sensibles, registro de la API, tiempo límite, disponibilidad, fallo de API y causas cíclicas | Unitarias + integración |
 | `cuentas.test.ts` | 2 | Registro, ingreso, perfil, direcciones; rutas seguras tras ingresar | Integración (modo ejemplo) |
 | `docker.test.ts` | 5 | Secretos generados, `.env.example` sin secretos, coherencia de `compose.yaml` | Configuración |
 | `contraste.test.ts`, `documentacion.test.ts`, `accesibilidad.test.ts` | 55 | Contraste WCAG de la paleta, preferencias de accesibilidad | Unitarias |

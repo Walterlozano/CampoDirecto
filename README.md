@@ -103,7 +103,7 @@ Responsabilidades, dependencias, los cinco riesgos que identificamos y por qué 
 
 ## Cómo cuidamos la calidad
 
-- **136 pruebas automáticas.** Las de base de datos corren nuestras migraciones reales y las reglas de seguridad sobre
+- **137 pruebas automáticas.** Las de base de datos corren nuestras migraciones reales y las reglas de seguridad sobre
   PostgreSQL en memoria. Detalle, riesgos cubiertos y una prueba fallida demostrada: [docs/pruebas.md](docs/pruebas.md).
 - **Integración continua.** Cada Pull Request revisa tipos y lint, corre las pruebas, construye la app, arma la imagen
   Docker y la prueba encendida. Si algo falla, no se puede fusionar. Cada ejecución correcta deja la app compilada
@@ -121,7 +121,7 @@ Con Node.js 22.18 o superior:
 ```bash
 npm install
 npm run dev      # http://localhost:5173 con datos de ejemplo
-npm test         # las 136 pruebas
+npm test         # las 137 pruebas
 ```
 
 En *Ingresar* hay un acceso rápido con cuentas de ejemplo (comprador, productor y administrador).
@@ -143,8 +143,9 @@ Para usar datos reales en Supabase o levantar todo con Docker: **[docs/instalaci
 
 | Integrante | GitHub |
 |---|---|
-| Walter Lozano | [@Walterlozano](https://github.com/Walterlozano) |
-| | [@secar103](https://github.com/secar103) |
+| Walter Lozano Pelaez | [@Walterlozano](https://github.com/Walterlozano) |
+| Juan Fernando Jimenez Garcia | [@Nandojg24](https://github.com/Nandojg24) |
+| Sebastian Cardona Murillo | [@secar103](https://github.com/secar103) |
 
 Cómo trabajamos (ramas, commits y revisión de Pull Requests): [CONTRIBUTING.md](CONTRIBUTING.md).
 

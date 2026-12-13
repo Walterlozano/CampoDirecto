@@ -22,20 +22,20 @@ real: la persona esperaba más de 6 s antes de ver el error, por reintentos dupl
 - nginx: `/salud` y `/version.json`; el healthcheck de Docker usa `/salud`.
 - **Corrección:** `db.retry: false` en supabase-js. Ahora reintenta solo TanStack Query, y el error aparece en unos
   1,3 s en lugar de más de 6 s.
-- 15 pruebas nuevas, dos de ellas de integración (cliente Supabase real + servicio + registro).
+- 16 pruebas nuevas, dos de ellas de integración (cliente Supabase real + servicio + registro).
 
 ## Cómo comprobarlo
 
-1. `npm ci && npm test`: 136 pruebas en verde.
+1. `npm ci && npm test`: 137 pruebas en verde.
 2. `npm run dev`, abrir `/estado`: con datos de ejemplo dice «Disponible».
-3. Simular la API caída (ver «Escenario de fallo» en `docs/observabilidad.md`):
+3. Simular la API caída:
 
    ```bash
    VITE_SUPABASE_URL=http://127.0.0.1:9 VITE_SUPABASE_PUBLISHABLE_KEY=x npm run build && npm run preview
    ```
 
-   En `/productos` aparece «No pudimos cargar la información» en menos de 2 s; F12 muestra líneas JSON
-   `api_inalcanzable` y `consulta_fallida`; `/estado` dice «No responde».
+   Con la vista previa en marcha, abre `/productos`: debe aparecer «No pudimos cargar la información» en menos de 2 s.
+   En F12 deben verse eventos JSON `api_inalcanzable` y `consulta_fallida`; luego abre `/estado`, que debe decir «No responde».
 4. Buscar en esos registros un correo, un token o la clave: no debe aparecer ninguno.
 
 ## Qué revisar con cuidado

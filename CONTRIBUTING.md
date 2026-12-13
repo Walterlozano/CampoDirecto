@@ -46,7 +46,8 @@ npm run typecheck && npm run lint && npm test
 2. Llenar la plantilla completa: **problema**, **cambios**, **cómo comprobarlo** y **qué revisar con cuidado**.
 3. Pedir revisión a otro integrante. Quien escribió el código no aprueba su propio PR.
 4. Esperar a que CI quede en verde. Si falla, se arregla en la misma rama.
-5. Se fusiona con «Squash and merge» o «Rebase and merge», y se borra la rama.
+5. Se fusiona con **Create a merge commit** y después se borra la rama. No usar «Squash and merge» ni «Rebase and
+   merge»: los PR apilados comparten commits, y el merge commit conserva el historial y la relación entre las ramas.
 
 ## Revisar un PR
 

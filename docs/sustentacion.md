@@ -14,7 +14,7 @@ Duración sugerida: unos 20 minutos. Ensayar una vez completa antes del día.
 
 ## Antes de empezar (preparación)
 
-- [ ] `npm ci` hecho; `npm test` en verde (136 pruebas).
+- [ ] `npm ci` hecho; `npm test` en verde (137 pruebas).
 - [ ] App abierta con `npm run dev` en modo ejemplo (sin `.env.local`) o conectada a Supabase.
 - [ ] Repositorio en GitHub con los PR 1–3 fusionados, protección de `main` activa y al menos una ejecución de CI en
       verde con sus artefactos.
