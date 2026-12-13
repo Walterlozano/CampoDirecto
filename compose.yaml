@@ -32,6 +32,8 @@ services:
         # Solo valores públicos: terminan dentro del JavaScript que descarga el navegador.
         VITE_SUPABASE_URL: ${SUPABASE_PUBLIC_URL:?Falta SUPABASE_PUBLIC_URL en .env}
         VITE_SUPABASE_PUBLISHABLE_KEY: ${ANON_KEY:?Falta ANON_KEY en .env}
+        # Versión visible en /version.json y /estado; por ejemplo APP_VERSION=$(git rev-parse --short HEAD).
+        VITE_VERSION: ${APP_VERSION:-local}
     image: campodirecto/frontend:local
     restart: unless-stopped
     read_only: true

@@ -126,6 +126,7 @@ function PieDePagina() {
               ['/ayuda', 'Ayuda e información'],
               ['/accesibilidad', 'Accesibilidad'],
               ['/documentacion', 'Documentación'],
+              ['/estado', 'Estado del servicio'],
             ]}
           />
           <ColumnaPie

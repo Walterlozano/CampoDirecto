@@ -1,6 +1,7 @@
 import { Eye, EyeOff } from 'lucide-react';
 import { useId, useState, type ComponentProps, type FormEvent, type ReactNode } from 'react';
 import { ErrorCuenta, MINIMO_CONTRASENA } from '../dominio/cuentas.ts';
+import { describirError, registrar } from '../observabilidad/registro.ts';
 import { EscenaValle } from './ilustraciones.tsx';
 
 export function Campo({
@@ -80,6 +81,8 @@ export function useEnvio() {
         await accion();
         return true;
       } catch (e) {
+        // Un ErrorCuenta ya trae un mensaje para la persona; igual se registra la causa técnica para investigar.
+        registrar(e instanceof ErrorCuenta ? 'aviso' : 'error', 'accion_fallida', { ruta: location.pathname, error: describirError(e) });
         setError(e instanceof ErrorCuenta ? e.message : 'Algo salió mal. Inténtalo de nuevo.');
         return false;
       } finally {
