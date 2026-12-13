@@ -1,5 +1,16 @@
 # Integración y entrega continua
 
+## Estado actual
+
+Al 13 de diciembre de 2026, CI se ha ejecutado en el fork `secar103/CampoDirecto`: el PR #1 pasó ambos checks y la
+rama de demostración fallida publicó solo el reporte de pruebas. El PR #2 del repositorio oficial
+[`Walterlozano/CampoDirecto`](https://github.com/Walterlozano/CampoDirecto/pull/2) no tiene checks porque GitHub Actions
+no está habilitado allí y el equipo no tiene acceso de administrador. Por eso, la protección de `main` y el entorno
+`produccion` con revisores obligatorios no están configurados ni pueden hacerse cumplir en el repositorio oficial.
+
+El flujo descrito abajo es el proceso previsto por los workflows; no significa que esos controles estén activos en el
+repositorio oficial. La ejecución de CD con una etiqueta todavía no se ha probado.
+
 ## Flujo completo
 
 ```
@@ -11,14 +22,14 @@
 |---|---|---|---|
 | 1. Rama y commits | Persona | Trabaja en `feature/…`, `fix/…`, `docs/…` o `ci/…` ([CONTRIBUTING.md](../CONTRIBUTING.md)) | `npm run lint && npm test` antes de subir |
 | 2. Pull Request | Persona | Llena la plantilla: problema, cambios, cómo comprobar, qué revisar | — |
-| 3. CI en el PR | **Automático** | `ci.yml`: tipos, oxlint, pruebas, build, imagen Docker y prueba de humo | Cualquier fallo deja el PR en rojo |
-| 4. Revisión | **Persona** (otro integrante) | Lee el código, prueba siguiendo «Cómo comprobarlo», aprueba o pide cambios | Al menos 1 aprobación (protección de rama) |
-| 5. Merge a `main` | Persona | Solo si CI está en verde y hay aprobación | Protección de rama |
-| 6. CI en `main` | **Automático** | Mismo `ci.yml`; deja `campodirecto-web-<sha>` y `campodirecto-imagen-<sha>` | — |
+| 3. CI en el PR | **Automático, si Actions está habilitado** | `ci.yml`: tipos, oxlint, pruebas, build, imagen Docker y prueba de humo. Verificado en el fork; no corre en el PR #2 oficial | En el fork, un fallo deja el PR en rojo; en el repositorio oficial no hay checks |
+| 4. Revisión | **Persona** (otro integrante) | Lee el código, prueba siguiendo «Cómo comprobarlo», aprueba o pide cambios | La exigencia de una aprobación depende de una regla de protección activa; no está activa en el repositorio oficial |
+| 5. Merge a `main` | Persona | Se recomienda esperar CI verde y revisión | No está bloqueado por protección de rama en el repositorio oficial |
+| 6. CI en `main` | **Automático, si Actions está habilitado** | Mismo `ci.yml`; genera artefactos identificados por el SHA de la ejecución | Aún no verificado tras un merge en el fork |
 | 7. Decidir entregar | **Persona** | Crea la etiqueta: `git tag v0.5.0 && git push origin v0.5.0` | Revisa que `main` esté en verde |
 | 8. CD | **Automático** | `cd.yml`: vuelve a correr CI completo, publica la imagen en GHCR (`:v0.5.0` y `:<sha>`) y crea el Release con `campodirecto-web-v0.5.0.zip` | Si CI falla, no se publica nada |
 | 9. Migraciones | **Persona** | Si la versión trae archivos nuevos en `supabase/migrations`, aplicarlos en el proyecto de producción (SQL Editor, en orden) **antes** de aprobar | Riesgo R3 |
-| 10. Aprobar despliegue | **Persona** (revisor del entorno `produccion`) | GitHub pausa el job `desplegar` hasta que alguien apruebe | Revisión humana obligatoria |
+| 10. Aprobar despliegue | **Persona**, si se configura el entorno | El job `desplegar` solo espera aprobación si `produccion` tiene Required reviewers | No configurado ni verificado en el repositorio oficial |
 | 11. Despliegue | **Automático** | Llama a `DEPLOY_HOOK_URL` con la imagen nueva (o avisa que se haga a mano) | — |
 | 12. Verificación | **Automático** | Espera a que `URL_PRODUCCION/version.json` tenga el nuevo commit y que `/salud` responda | Si no coincide, el job falla |
 
@@ -34,15 +45,19 @@
 
 Además, la app publicada muestra su versión en `/version.json` y en `/estado`.
 
-## Configuración en GitHub (una vez, hecha por el equipo)
+## Configuración prevista en GitHub
 
-1. **Protección de `main`** (Settings → Branches → Add rule):
+Para activar las barreras que describe este flujo, una persona administradora del repositorio oficial debe habilitar
+Actions y configurar estos ajustes. El equipo no tiene permisos de administrador, así que ninguno de los dos controles
+de abajo está activo en `Walterlozano/CampoDirecto`:
+
+1. **Protección de `main`** (Settings → Branches → Add rule), pendiente:
    - Require a pull request before merging, con 1 aprobación.
    - Require status checks to pass: `Tipos, lint, pruebas y build` y `Imagen Docker y prueba de humo`.
    - Do not allow bypassing the above settings.
-2. **Entorno `produccion`** (Settings → Environments): Required reviewers con al menos un integrante. Así se exige la
-   decisión humana del paso 10.
-3. **Variables** (Settings → Secrets and variables → Actions → Variables), todas públicas:
+2. **Entorno `produccion`** (Settings → Environments): añadir Required reviewers para exigir la decisión humana del
+   paso 10. No está configurado ni probado en el repositorio oficial.
+3. **Variables** (Settings → Secrets and variables → Actions → Variables), necesarias para una entrega real:
    - `SUPABASE_URL`: URL del proyecto.
    - `SUPABASE_PUBLISHABLE_KEY`: clave publicable.
    - `URL_PRODUCCION`: dónde queda la app, sin `/` final.
@@ -51,7 +66,8 @@ Además, la app publicada muestra su versión en `/version.json` y en `/estado`.
 5. **Permisos de Actions** (Settings → Actions → General): «Read and write permissions» no hace falta; cada workflow
    pide solo los permisos que usa (`packages: write` para la imagen y `contents: write` para el Release).
 
-La clave `service_role` **nunca** se configura en GitHub ni en el frontend.
+La configuración de variables y secreto de producción tampoco se ha validado en el repositorio oficial. La clave
+`service_role` **nunca** se configura en GitHub ni en el frontend.
 
 ## Despliegue manual (sin webhook)
 

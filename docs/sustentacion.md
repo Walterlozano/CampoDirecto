@@ -2,7 +2,7 @@
 
 Duración sugerida: unos 20 minutos. Ensayar una vez completa antes del día.
 
-**Equipo y responsables** (completar):
+**Equipo y responsables de la presentación** (asignar entre el equipo antes de exponer):
 
 | Parte | Quién presenta |
 |---|---|
@@ -16,10 +16,12 @@ Duración sugerida: unos 20 minutos. Ensayar una vez completa antes del día.
 
 - [ ] `npm ci` hecho; `npm test` en verde (137 pruebas).
 - [ ] App abierta con `npm run dev` en modo ejemplo (sin `.env.local`) o conectada a Supabase.
-- [ ] Repositorio en GitHub con los PR 1–3 fusionados, protección de `main` activa y al menos una ejecución de CI en
-      verde con sus artefactos.
-- [ ] Rama `demo/prueba-fallida` subida, con su ejecución de CI en rojo.
-- [ ] Pestañas abiertas: la app, GitHub Actions, la lista de PR, Releases y Packages (si ya hubo una entrega).
+- [ ] Tener presente que el PR #2 oficial sigue abierto y sin checks. La evidencia de CI está en el PR #1 del fork
+      `secar103/CampoDirecto`; el PR de demostración fallida también está en el fork.
+- [ ] No afirmar que la protección de `main` ni los revisores obligatorios de `produccion` están activos en el
+      repositorio oficial: no se pudieron configurar por falta de permisos de administrador.
+- [ ] Pestañas abiertas: la app, la ejecución exitosa de CI y la ejecución fallida en el fork, además del PR oficial.
+      Releases y Packages solo si ya hubo una entrega real.
 - [ ] Si Docker funciona en el equipo, `docker compose up -d --build` ya levantado (la primera vez tarda).
 
 ## 1. Producto y recorrido principal (5 min)
@@ -75,15 +77,17 @@ git push -u origin fix/texto-pedidos
 ```
 
 1. Abrir el PR: se llena la plantilla (problema, cambios, cómo comprobar, qué revisar).
-2. **CI automático**: mostrar los jobs corriendo, las anotaciones y que el merge queda bloqueado hasta que pasen y haya
+2. **CI en el fork**: mostrar los checks «Tipos, lint, pruebas y build» e «Imagen Docker y prueba de humo». Aclarar
+   que el repositorio oficial no tiene Actions habilitado y que esos checks no bloquean allí los merges.
+3. **Revisión humana**: mostrar el comentario técnico de revisión publicado en el PR #1 del fork; no presentarlo como
    una aprobación.
-3. **Revisión humana**: otro integrante aprueba (o lo muestra con un PR ya revisado).
-4. **Artefacto**: en la ejecución, Artifacts → `campodirecto-web-<sha>`. Descargarlo y abrir `version.json` con el sha.
-5. **Falla que bloquea**: mostrar la ejecución en rojo de `demo/prueba-fallida`: el job `docker` no corre y no hay
-   artefacto.
-6. **Entrega**: explicar [entrega-continua.md](entrega-continua.md) con su tabla de pasos automáticos y humanos. Si ya
-   hay una etiqueta: Releases (zip) y Packages (imagen `:vX.Y.Z`). Si no, crearla en vivo (`git tag v0.5.0 && git push
-   origin v0.5.0`) y mostrar cómo CD se detiene esperando la aprobación del entorno `produccion`.
+4. **Artefactos**: abrir `campodirecto-web-<sha>` y `version.json`. En eventos `pull_request`, `github.sha` identifica
+   el merge temporal probado, que puede diferir del SHA de la rama.
+5. **Falla demostrada**: mostrar la ejecución en rojo de `demo/prueba-fallida`: fallan las pruebas, los jobs de build
+   y Docker se omiten, no se publica el artefacto web y solo queda el reporte JUnit.
+6. **Entrega**: explicar [entrega-continua.md](entrega-continua.md) como flujo previsto. No crear una etiqueta en vivo
+   ni afirmar que CD espera una aprobación: el workflow de CD no se ha ejecutado y el entorno `produccion` no está
+   configurado en el repositorio oficial.
 
 ## 5. Docker y observabilidad (3 min)
 

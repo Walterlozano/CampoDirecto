@@ -105,11 +105,13 @@ Responsabilidades, dependencias, los cinco riesgos que identificamos y por qué 
 
 - **137 pruebas automáticas.** Las de base de datos corren nuestras migraciones reales y las reglas de seguridad sobre
   PostgreSQL en memoria. Detalle, riesgos cubiertos y una prueba fallida demostrada: [docs/pruebas.md](docs/pruebas.md).
-- **Integración continua.** Cada Pull Request revisa tipos y lint, corre las pruebas, construye la app, arma la imagen
-  Docker y la prueba encendida. Si algo falla, no se puede fusionar. Cada ejecución correcta deja la app compilada
-  como artefacto, con el commit en el nombre.
-- **Entrega continua.** Al etiquetar una versión (`v0.5.0`) se publican la imagen y el Release; el despliegue espera la
-  aprobación de una persona del equipo. Ver [docs/entrega-continua.md](docs/entrega-continua.md).
+- **Integración continua.** El workflow revisa tipos y lint, corre las pruebas, construye la app y prueba la imagen
+  Docker. Estos checks pasaron en el fork `secar103/CampoDirecto`; en el repositorio oficial Actions no está habilitado,
+  así que no se ejecutan ni bloquean allí los merges.
+- **Entrega continua.** El workflow define cómo publicar una imagen y un Release al etiquetar una versión (`v0.5.0`).
+  La aprobación de producción requiere configurar revisores en el entorno `produccion`; ese control no está habilitado
+  en el repositorio oficial y el flujo de CD aún no se ha ejecutado. Ver
+  [docs/entrega-continua.md](docs/entrega-continua.md).
 - **Estado del servicio.** La página `/estado` muestra si los datos responden, qué versión corre y los últimos eventos,
   sin datos personales. El contenedor expone `/salud` y `/version.json`. Escenario de fallo investigado:
   [docs/observabilidad.md](docs/observabilidad.md).

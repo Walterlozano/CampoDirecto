@@ -1,6 +1,7 @@
 # PR 2 · CI/CD con GitHub Actions
 
-**Rama:** `ci/github-actions` → `feature/observabilidad` (cambiar la base a `main` cuando se fusione el PR 1)
+**Rama:** `ci/github-actions` → `main` en el fork `secar103/CampoDirecto` ([PR #1](https://github.com/secar103/CampoDirecto/pull/1)).
+El PR #2 equivalente del repositorio oficial sigue abierto y no tiene checks.
 
 ## Problema
 
@@ -23,16 +24,24 @@ artefacto que dijera de qué commit salió ni un camino definido para entregar u
 
 ## Cómo comprobarlo
 
-1. Subir la rama y abrir el PR: en la pestaña Checks deben aparecer «Tipos, lint, pruebas y build» e «Imagen Docker y
-   prueba de humo» en verde.
-2. En la ejecución, sección Artifacts: `campodirecto-web-<sha>`, `reporte-pruebas-<sha>` y `campodirecto-imagen-<sha>`.
-   Descargar el primero y abrir `version.json`: debe tener el sha del commit.
-3. Ver que una falla bloquea: la rama `demo/prueba-fallida` debe dejar CI en rojo.
+1. La [ejecución exitosa del fork](https://github.com/secar103/CampoDirecto/actions/runs/49065877397) muestra en verde
+   «Tipos, lint, pruebas y build» e «Imagen Docker y prueba de humo».
+2. Se publicaron `campodirecto-web-d4edaa7f313bb7c378a4249be2fe03b68d64f852`,
+   `reporte-pruebas-d4edaa7f313bb7c378a4249be2fe03b68d64f852` y
+   `campodirecto-imagen-d4edaa7f313bb7c378a4249be2fe03b68d64f852`. `version.json` contiene ese mismo SHA.
+3. En `pull_request`, `github.sha` es el SHA del merge temporal que CI probó (`d4edaa…`), no el SHA de la rama
+   (`3e458c…`). Para identificar el cambio de la rama, usar `github.event.pull_request.head.sha`; conservar `github.sha`
+   también permite identificar el resultado integrado que se validó.
+4. La [ejecución de demostración fallida](https://github.com/secar103/CampoDirecto/actions/runs/49065995408) falla
+   en pruebas; se omiten build y Docker y solo se publica `reporte-pruebas-3a7ea04a3c6cb2215a697da8dedaa34e635cab84`.
+   No se publica el artefacto web ni la imagen.
 
 ## Qué revisar con cuidado
 
-- **Esta es la primera ejecución real en GitHub.** Los workflows se validaron contra el esquema oficial y los pasos del
-  job `calidad` se ejecutaron en local con el mismo resultado, pero el job `docker` y `cd.yml` no se han ejecutado nunca.
+- El cambio de nginx `3e458c1` quita `$uri/` de `try_files`: `/productos` coincidía con el directorio de fotos y nginx
+  respondía 403. El smoke test pasa después de la corrección.
+- `ci.yml` se probó en GitHub, incluido el job Docker. `cd.yml` no se ha ejecutado con una etiqueta.
 - Las versiones de las acciones (`checkout@v5`, `setup-node@v5`, `upload-artifact@v4`, `docker/*`).
-- Después de fusionar hay que configurar en GitHub la protección de rama, el entorno `produccion` y las variables
-  (`docs/entrega-continua.md`).
+- El repositorio oficial no tiene Actions habilitado y el equipo no tiene acceso de administrador. La protección de
+  `main` y el entorno `produccion` con revisores obligatorios no están configurados allí. Ver
+  [docs/entrega-continua.md](../entrega-continua.md).

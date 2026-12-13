@@ -1,6 +1,7 @@
 # PR 3 · Documentación de entrega y proceso de colaboración
 
-**Rama:** `docs/entrega-final` → `ci/github-actions` (cambiar la base a `main` cuando se fusionen los PR 1 y 2)
+**Rama:** `docs/entrega-final` → `ci/github-actions` en el fork. Es un cambio apilado sobre el PR #1 del fork; después
+de que se fusione ese PR, la base de este cambio puede pasar a `main`.
 
 ## Problema
 
@@ -34,4 +35,7 @@ riesgos ni el proceso de CI/CD. Tampoco había reglas de trabajo en equipo ni un
 ## Qué revisar con cuidado
 
 - Que lo escrito coincida con lo que el equipo decidió (riesgos, prioridad, decisiones).
-- Nombres y roles del equipo en `docs/sustentacion.md`: hay que completarlos.
+- Los nombres reales confirmados están en la tabla de equipo del README. Los roles de presentación en
+  `docs/sustentacion.md` quedan por asignar; no se atribuyen responsabilidades sin confirmación.
+- El README y `docs/pruebas.md` registran las 137 pruebas. La documentación de CI distingue la evidencia del fork de
+  los controles que no están habilitados en el repositorio oficial.
