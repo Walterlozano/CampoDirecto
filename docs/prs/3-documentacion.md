@@ -1,7 +1,7 @@
 # PR 3 · Documentación de entrega y proceso de colaboración
 
-**Rama:** `docs/entrega-final` → `ci/github-actions` en el fork. Es un cambio apilado sobre el PR #1 del fork; después
-de que se fusione ese PR, la base de este cambio puede pasar a `main`.
+**Rama:** `docs/entrega-final` → `main` en el fork `secar103/CampoDirecto`. Empezó apilado sobre el PR #1 del fork;
+tras fusionarlo, la base pasó a `main`.
 
 ## Problema
 

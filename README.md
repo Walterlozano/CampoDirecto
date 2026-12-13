@@ -109,8 +109,9 @@ Responsabilidades, dependencias, los cinco riesgos que identificamos y por qué 
   Docker. Estos checks pasaron en el fork `secar103/CampoDirecto`; en el repositorio oficial Actions no está habilitado,
   así que no se ejecutan ni bloquean allí los merges.
 - **Entrega continua.** El workflow define cómo publicar una imagen y un Release al etiquetar una versión (`v0.5.0`).
-  La aprobación de producción requiere configurar revisores en el entorno `produccion`; ese control no está habilitado
-  en el repositorio oficial y el flujo de CD aún no se ha ejecutado. Ver
+  En el fork `secar103/CampoDirecto` se ejecutó con la etiqueta `v0.1.0` (CI, imagen en GHCR, Release y despliegue en
+  verde) y el entorno `produccion` tiene revisores obligatorios. En el repositorio oficial esos controles no están
+  habilitados por falta de permisos de administrador. Ver
   [docs/entrega-continua.md](docs/entrega-continua.md).
 - **Estado del servicio.** La página `/estado` muestra si los datos responden, qué versión corre y los últimos eventos,
   sin datos personales. El contenedor expone `/salud` y `/version.json`. Escenario de fallo investigado:

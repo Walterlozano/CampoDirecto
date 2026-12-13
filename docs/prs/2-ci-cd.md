@@ -40,7 +40,7 @@ artefacto que dijera de qué commit salió ni un camino definido para entregar u
 
 - El cambio de nginx `3e458c1` quita `$uri/` de `try_files`: `/productos` coincidía con el directorio de fotos y nginx
   respondía 403. El smoke test pasa después de la corrección.
-- `ci.yml` se probó en GitHub, incluido el job Docker. `cd.yml` no se ha ejecutado con una etiqueta.
+- `ci.yml` y `cd.yml` se probaron en GitHub (en el fork): `cd.yml` con la etiqueta `v0.1.0` publicó imagen y Release.
 - Las versiones de las acciones (`checkout@v5`, `setup-node@v5`, `upload-artifact@v4`, `docker/*`).
 - El repositorio oficial no tiene Actions habilitado y el equipo no tiene acceso de administrador. La protección de
   `main` y el entorno `produccion` con revisores obligatorios no están configurados allí. Ver

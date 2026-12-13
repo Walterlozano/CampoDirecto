@@ -2,7 +2,8 @@
 
 ## Ramas
 
-- `main` siempre funciona: solo se cambia con un Pull Request aprobado y con CI en verde.
+- `main` siempre funciona: solo se cambia con un Pull Request aprobado y con CI en verde. Es una regla del equipo; la
+  protección de rama que la exige está activa en el fork, no en el repositorio oficial (sin permisos de administrador).
 - Una rama por cambio, creada desde `main` actualizado:
 
   | Prefijo | Para |

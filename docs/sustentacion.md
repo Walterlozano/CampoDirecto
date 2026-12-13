@@ -85,9 +85,9 @@ git push -u origin fix/texto-pedidos
    el merge temporal probado, que puede diferir del SHA de la rama.
 5. **Falla demostrada**: mostrar la ejecución en rojo de `demo/prueba-fallida`: fallan las pruebas, los jobs de build
    y Docker se omiten, no se publica el artefacto web y solo queda el reporte JUnit.
-6. **Entrega**: explicar [entrega-continua.md](entrega-continua.md) como flujo previsto. No crear una etiqueta en vivo
-   ni afirmar que CD espera una aprobación: el workflow de CD no se ha ejecutado y el entorno `produccion` no está
-   configurado en el repositorio oficial.
+6. **Entrega**: mostrar en el fork la ejecución de CD de la etiqueta `v0.1.0` y su Release, y explicar
+   [entrega-continua.md](entrega-continua.md). No crear una etiqueta en vivo. El entorno `produccion` tiene revisores en
+   el fork, pero la espera de aprobación aún no se ha ejercido y en el repositorio oficial no está configurado.
 
 ## 5. Docker y observabilidad (3 min)
 
