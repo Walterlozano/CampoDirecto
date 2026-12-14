@@ -211,6 +211,47 @@
   html[data-contraste='alto'] .velo-portada {
     background: rgb(0 0 0 / 80%);
   }
+  /* Portada: entrada escalonada, foto que se asienta y trazo bajo la frase clave.
+     Solo hay keyframes "from": con "Reducir movimiento" todo queda quieto en su estado final. */
+  .portada-entra {
+    animation: portada-subir 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--i, 0) * 110ms);
+  }
+  .portada-foto {
+    animation: portada-asentar 2400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .texto-portada {
+    text-shadow:
+      0 1px 2px rgb(16 26 20 / 45%),
+      0 4px 28px rgb(16 26 20 / 55%);
+  }
+  .trazo-portada {
+    padding-bottom: 0.06em;
+    background: linear-gradient(var(--color-ambar), var(--color-ambar)) no-repeat 0 100% / 100% 0.07em;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    animation: portada-trazar 900ms 650ms cubic-bezier(0.65, 0, 0.35, 1) both;
+  }
+  html[data-contraste='alto'] .texto-portada {
+    text-shadow: none;
+  }
+  @keyframes portada-subir {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+      filter: blur(6px);
+    }
+  }
+  @keyframes portada-asentar {
+    from {
+      transform: scale(1.08);
+    }
+  }
+  @keyframes portada-trazar {
+    from {
+      background-size: 0% 0.07em;
+    }
+  }
   .titulo-seccion {
     @apply text-h3 font-semibold md:text-h2;
   }
