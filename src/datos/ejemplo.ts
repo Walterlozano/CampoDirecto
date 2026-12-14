@@ -30,7 +30,7 @@ const municipio = (id: string) => {
 
 const uuid = (grupo: number, n: number) => `0000000${grupo}-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
-export const FINCAS: (Finca & { estado: 'validada' | 'pendiente' })[] = [
+export const FINCAS: (Finca & { estado: 'validada' | 'pendiente' | 'rechazada' })[] = [
   {
     id: uuid(1, 1),
     slug: 'finca-la-esperanza',
@@ -130,6 +130,9 @@ const FOTOS: Partial<Record<string, string>> = {
   'papa-criolla': '/productos/papa-criolla.png',
   'habichuela': '/productos/habichuela.png',
 };
+
+/** Productos que su productor pausó: siguen existiendo pero el público no los ve. */
+export const PAUSADOS = new Set<string>();
 
 /** Todo, incluidos los productos de fincas sin validar (que el público no debe ver). */
 export const PRODUCTOS: Producto[] = FILAS.map(

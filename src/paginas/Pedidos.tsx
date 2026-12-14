@@ -8,6 +8,7 @@ import {
   MapPin,
   PackageCheck,
   Truck,
+  UserRound,
   XCircle,
   type LucideIcon,
 } from 'lucide-react';
@@ -32,7 +33,7 @@ import {
 } from '../dominio/pedidos.ts';
 
 /** Color, ícono y texto juntos: el estado nunca depende solo del color. */
-const ESTILO_ESTADO: Record<EstadoPedido, { clase: string; Icono: LucideIcon }> = {
+export const ESTILO_ESTADO: Record<EstadoPedido, { clase: string; Icono: LucideIcon }> = {
   recibido: { clase: 'bg-verde-claro text-profundo', Icono: CircleCheck },
   preparando: { clase: 'bg-verde-claro text-profundo', Icono: PackageCheck },
   en_camino: { clase: 'bg-ambar-claro text-ambar-oscuro', Icono: Truck },
@@ -47,9 +48,9 @@ const MARCA: Record<MarcaPaso, { Icono: LucideIcon; clase: string; texto: string
   pendiente: { Icono: Circle, clase: 'text-debil', texto: 'pendiente' },
 };
 
-const creadoEl = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', year: 'numeric' });
+export const creadoEl = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', year: 'numeric' });
 
-function Seguimiento({ estado }: { estado: EstadoPedido }) {
+export function Seguimiento({ estado }: { estado: EstadoPedido }) {
   const pasos = pasosSeguimiento(estado);
   if (!pasos) return null;
   return (
@@ -227,6 +228,58 @@ function Lista({ id, titulo, pedidos, usuarioId }: { id: string; titulo: string;
 }
 
 const enLista = new Intl.ListFormat('es', { type: 'conjunction' });
+
+const VENTAJAS = [
+  { Icono: Truck, texto: 'Sigue cada pedido desde la finca hasta tu puerta.' },
+  { Icono: CalendarDays, texto: 'Consulta la fecha y el horario de entrega.' },
+  { Icono: Ban, texto: 'Cancela mientras la finca aún no lo prepara.' },
+];
+
+/** Lo que ve en Pedidos quien no ha ingresado: lo lleva a Mi cuenta y lo devuelve aquí. */
+export function PedidosSinSesion() {
+  return (
+    <div className="flex flex-col gap-6 md:gap-8">
+      <title>Compras y pedidos | CampoDirecto</title>
+      <div>
+        <h1 className="text-h3 font-bold md:text-h1">Compras y pedidos</h1>
+        <p className="mt-1 text-debil">Sigue cada pedido desde la finca hasta tu puerta.</p>
+      </div>
+
+      <section
+        aria-labelledby="sin-sesion"
+        className="grid animate-entrar gap-6 rounded-3xl border border-trazo-debil bg-relleno p-6 shadow-suave md:grid-cols-[auto_1fr] md:gap-8 md:p-10"
+      >
+        <span className="grid size-16 place-items-center rounded-full bg-verde-claro text-profundo md:size-20">
+          <UserRound aria-hidden="true" className="size-8 md:size-10" />
+        </span>
+        <div className="flex flex-col gap-5">
+          <div>
+            <h2 id="sin-sesion" className="text-h4 font-semibold md:text-h3">
+              Ingresa a tu cuenta para ver tus pedidos
+            </h2>
+            <p className="mt-1 text-debil">Tus compras quedan guardadas en tu cuenta de CampoDirecto.</p>
+          </div>
+          <ul className="flex flex-col gap-3">
+            {VENTAJAS.map(({ Icono, texto }) => (
+              <li key={texto} className="flex items-center gap-3">
+                <Icono aria-hidden="true" className="size-5 shrink-0 text-marca" />
+                {texto}
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-wrap gap-3">
+            <Link to="/ingresar?volver=%2Fpedidos" className="boton boton-primario boton-grande">
+              Ir a Mi cuenta
+            </Link>
+            <Link to="/registro?volver=%2Fpedidos" className="boton boton-contorno boton-grande">
+              Crear cuenta
+            </Link>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
 
 export function Pedidos({ perfil }: { perfil: Perfil }) {
   const pedidos = useMisPedidos(perfil.id);

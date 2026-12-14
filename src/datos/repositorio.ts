@@ -1,4 +1,6 @@
+import type { ServicioAdministracion } from '../dominio/administracion.ts';
 import type { ServicioCuentas } from '../dominio/cuentas.ts';
+import type { ServicioFinca } from '../dominio/finca.ts';
 import type { ServicioPedidos } from '../dominio/pedidos.ts';
 import type { Finca, Producto, Zona } from '../dominio/tipos.ts';
 
@@ -12,6 +14,8 @@ export interface Servicios {
   repositorio: Repositorio;
   cuentas: ServicioCuentas;
   pedidos: ServicioPedidos;
+  finca: ServicioFinca;
+  administracion: ServicioAdministracion;
 }
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;

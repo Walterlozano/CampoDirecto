@@ -275,6 +275,146 @@ describe('migraciones, seed y RLS', () => {
           como('postgres', `update public.pedidos set estado = 'rechazado' where id = '${id}'`),
         ).rejects.toThrow(/check/);
       });
+
+      describe('panel del productor', () => {
+        const eli = '00000000-0000-4000-8000-0000000000e5';
+        const esperanza = '00000001-0000-4000-8000-000000000001';
+        const estado = async (id: string) =>
+          (await como<{ estado: string; conductor: string | null }>('postgres', `select estado, conductor from public.pedidos where id = '${id}'`))[0];
+        const nuevoPedido = async (cantidad = 1) => (await pedir(carla, [{ producto_id: tomate, cantidad }]))[0]?.creado_id ?? '';
+        const avanzar = (uid: string, id: string, conductor = 'null') =>
+          de<{ e: string }>(uid, `select public.avanzar_pedido('${id}', ${conductor}) e`);
+        const guardar = (uid: string, id: string, nombre: string, extra = `'verduras', 'organico', 2000, 'kg', 10, true`) =>
+          de<{ id: string }>(uid, `select public.guardar_producto(${id}, '${nombre}', '', ${extra}) id`);
+
+        beforeAll(async () => {
+          // Eli es productora de la finca validada La Esperanza (el registro crea otra pendiente, que se descarta).
+          await registrar(eli, { nombre: 'Eli', rol: 'productor', finca: 'Finca de paso', municipio: 'tulua' });
+          await como('postgres', `update public.fincas_propietarios set finca_id = '${esperanza}' where usuario_id = '${eli}'`);
+        });
+
+        it('avanza el pedido de su finca paso a paso y anota quién entrega', async () => {
+          const id = await nuevoPedido();
+          expect(await avanzar(eli, id)).toEqual([{ e: 'preparando' }]);
+          expect(await avanzar(eli, id, `'  Don Jairo  '`)).toEqual([{ e: 'en_camino' }]);
+          expect(await estado(id)).toEqual({ estado: 'en_camino', conductor: 'Don Jairo' });
+          expect(await avanzar(eli, id, `'Otra persona'`)).toEqual([{ e: 'entregado' }]);
+          expect(await estado(id)).toEqual({ estado: 'entregado', conductor: 'Don Jairo' });
+          await expect(avanzar(eli, id)).rejects.toThrow(/ya terminó/);
+        });
+
+        it('nadie más mueve el pedido: ni otro productor, ni el comprador, ni el público', async () => {
+          const id = await nuevoPedido();
+          await expect(avanzar(beto, id)).rejects.toThrow(/No encontramos/);
+          await expect(avanzar(carla, id)).rejects.toThrow(/No encontramos/);
+          await expect(de(beto, `select public.rechazar_pedido('${id}', 'No puedo')`)).rejects.toThrow(/No encontramos/);
+          await expect(como('anon', `select public.avanzar_pedido('${id}')`)).rejects.toThrow(/permission denied/);
+          await expect(de(eli, `update public.pedidos set estado = 'entregado'`)).rejects.toThrow(/permission denied/);
+          expect(await estado(id)).toMatchObject({ estado: 'recibido' });
+          expect(await de(eli, `select 1 from public.pedidos where id = '${id}'`)).toHaveLength(1);
+        });
+
+        it('rechaza con motivo, devuelve el inventario y no después de salir de la finca', async () => {
+          const id = await nuevoPedido(3);
+          const antes = await disponible(tomate);
+          await expect(de(eli, `select public.rechazar_pedido('${id}', '  ')`)).rejects.toThrow(/motivo/);
+          await avanzar(eli, id);
+          await de(eli, `select public.rechazar_pedido('${id}', ' Se dañó la cosecha ')`);
+          expect(await de(carla, `select estado, motivo_rechazo from public.pedidos where id = '${id}'`)).toEqual([
+            { estado: 'rechazado', motivo_rechazo: 'Se dañó la cosecha' },
+          ]);
+          expect(await disponible(tomate)).toBe(antes + 3);
+
+          const enCamino = await nuevoPedido();
+          await avanzar(eli, enCamino);
+          await avanzar(eli, enCamino);
+          await expect(de(eli, `select public.rechazar_pedido('${enCamino}', 'Tarde')`)).rejects.toThrow(/ya no se puede rechazar/);
+        });
+
+        it('crea, edita y pausa productos solo de su finca validada', async () => {
+          const [creado] = await guardar(eli, 'null', 'Ñame espino');
+          const id = creado?.id ?? '';
+          expect(await como('postgres', `select slug, finca_id, estado from public.productos where id = '${id}'`)).toEqual([
+            { slug: expect.stringMatching(/^name-espino-[0-9a-f]{8}$/), finca_id: esperanza, estado: 'publicado' },
+          ]);
+          await guardar(eli, `'${id}'`, 'Ñame espino', `'tuberculos', 'tradicional', 2600, 'kg', 5, false`);
+          const visible = `select 1 from public.productos where id = '${id}'`;
+          expect(await como('anon', visible)).toEqual([]);
+          expect(await de(carla, visible)).toEqual([]);
+          expect(await de(eli, visible)).toHaveLength(1);
+
+          await expect(guardar(beto, 'null', 'Café')).rejects.toThrow(/validada/);
+          await expect(guardar(carla, 'null', 'Café')).rejects.toThrow(/validada/);
+          await expect(guardar(eli, `'${tomate}'`.replace(tomate, cebolla), 'Robada')).rejects.toThrow(/No encontramos/);
+          await expect(de(eli, `update public.productos set precio = 1 where id = '${id}'`)).rejects.toThrow(/permission denied/);
+        });
+
+        it.each([
+          ['un nombre vacío', `'verduras', 'organico', 2000, 'kg', 1, true`, ' ', /nombre/],
+          ['una categoría inventada', `'flores', 'organico', 2000, 'kg', 1, true`, 'Rosa', /categoría/],
+          ['una unidad inventada', `'verduras', 'organico', 2000, 'bulto', 1, true`, 'Papa', /unidad/],
+          ['un precio muy bajo', `'verduras', 'organico', 50, 'kg', 1, true`, 'Papa', /precio/],
+          ['inventario con decimales', `'verduras', 'organico', 2000, 'kg', 1.5, true`, 'Papa', /entero/],
+          ['inventario negativo', `'verduras', 'organico', 2000, 'kg', -1, true`, 'Papa', /entero/],
+        ])('guardar_producto rechaza %s', async (_caso, extra, nombre, mensaje) => {
+          await expect(guardar(eli, 'null', nombre, extra)).rejects.toThrow(mensaje);
+        });
+      });
+
+      describe('administración de fincas', () => {
+        const fincaDe = async (uid: string) =>
+          (await como<{ id: string; estado: string }>(
+            'postgres',
+            `select f.id, f.estado from public.fincas f join public.fincas_propietarios p on p.finca_id = f.id where p.usuario_id = '${uid}'`,
+          ))[0] ?? { id: '', estado: '' };
+
+        beforeAll(async () => {
+          // El rol de administrador solo se da desde la base de datos.
+          await como('postgres', `update public.perfiles set rol = 'administrador' where id = '${ana}'`);
+        });
+
+        it('lista todas las fincas con su productor, las pendientes primero', async () => {
+          const filas = await de<{ nombre: string; estado: string; productor: string | null; productos: number }>(
+            ana,
+            'select nombre, estado, productor, productos from public.fincas_por_revisar()',
+          );
+          expect(filas[0]).toMatchObject({ estado: 'pendiente' });
+          expect(filas).toContainEqual(expect.objectContaining({ nombre: 'Finca Ñandú Café', estado: 'pendiente', productor: 'Beto' }));
+          expect(filas.length).toBe((await como('postgres', 'select 1 from public.fincas')).length);
+        });
+
+        it('valida la finca: sus productos entran al catálogo y ya puede vender', async () => {
+          const { id } = await fincaDe(beto);
+          await de(ana, `select public.revisar_finca('${id}', 'validada')`);
+          expect(await fincaDe(beto)).toMatchObject({ estado: 'validada' });
+          expect(await como('anon', `select nombre from public.fincas where id = '${id}'`)).toEqual([{ nombre: 'Finca Ñandú Café' }]);
+          const [creado] = await de<{ id: string }>(
+            beto,
+            `select public.guardar_producto(null, 'Café pergamino', '', 'frutas', 'tradicional', 18000, 'libra', 20, true) id`,
+          );
+          expect(await como('anon', `select 1 from public.productos where id = '${creado?.id}'`)).toHaveLength(1);
+
+          await de(ana, `select public.revisar_finca('${id}', 'rechazada')`);
+          expect(await como('anon', `select 1 from public.productos where id = '${creado?.id}'`)).toEqual([]);
+          expect(await como('anon', `select 1 from public.fincas where id = '${id}'`)).toEqual([]);
+        });
+
+        it('solo un administrador revisa fincas', async () => {
+          const { id } = await fincaDe(beto);
+          for (const uid of [beto, carla])
+            for (const sql of ['select * from public.fincas_por_revisar()', `select public.revisar_finca('${id}', 'validada')`])
+              await expect(de(uid, sql)).rejects.toThrow(/Solo un administrador/);
+          await expect(como('anon', 'select * from public.fincas_por_revisar()')).rejects.toThrow(/permission denied/);
+          await expect(de(beto, `update public.fincas set estado = 'validada'`)).rejects.toThrow(/permission denied/);
+          expect(await fincaDe(beto)).toMatchObject({ estado: 'rechazada' });
+        });
+
+        it('revisar_finca rechaza estados inventados y fincas que no existen', async () => {
+          const { id } = await fincaDe(beto);
+          await expect(de(ana, `select public.revisar_finca('${id}', 'pendiente')`)).rejects.toThrow(/validada o rechazada/);
+          await expect(de(ana, `select public.revisar_finca(gen_random_uuid(), 'validada')`)).rejects.toThrow(/No encontramos/);
+        });
+      });
     });
   });
 });
@@ -307,8 +447,15 @@ describe('repositorio de Supabase', () => {
       { id: 'cali', nombre: 'Cali', entrega: null },
     ]);
 
-    responder([{ id: '1', tipo_cultivo: 'organico', imagen_url: null, disponible: '12.50' }]);
-    expect((await repo().productos())[0]).toMatchObject({ tipoCultivo: 'organico', imagenUrl: null, disponible: 12.5 });
+    const finca = { id: 'f1', slug: 'finca', nombre: 'Finca', municipio: { id: 'tulua', nombre: 'Tuluá' } };
+    responder([
+      { id: '1', tipo_cultivo: 'organico', imagen_url: null, disponible: '12.50', estado: 'publicado', finca: { ...finca, estado: 'validada' } },
+    ]);
+    const [producto] = await repo().productos();
+    expect(producto).toMatchObject({ tipoCultivo: 'organico', imagenUrl: null, disponible: 12.5, finca });
+    // Los estados solo sirven para filtrar: no llegan al modelo de la app.
+    expect(producto).not.toHaveProperty('estado');
+    expect(producto?.finca).not.toHaveProperty('estado');
   });
 
   it('propaga los errores', async () => {

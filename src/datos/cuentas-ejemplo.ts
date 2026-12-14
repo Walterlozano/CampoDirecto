@@ -9,13 +9,14 @@ import {
   type Perfil,
   type ServicioCuentas,
 } from '../dominio/cuentas.ts';
-import { ZONAS } from './ejemplo.ts';
+import { FINCAS, ZONAS } from './ejemplo.ts';
 
 interface Cuenta {
   perfil: Perfil;
   contrasena: string;
   direcciones: Direccion[];
-  finca: MiFinca | null;
+  /** La finca de ejemplo que atiende el productor (en FINCAS); null para compradores y administradores. */
+  fincaId: string | null;
 }
 
 const municipio = (id: string) => {
@@ -35,9 +36,26 @@ export const CUENTAS_DEMO = [
 export interface SesionDemo {
   perfil: Perfil;
   direcciones: Direccion[];
+  /** La finca de ejemplo que atiende el productor; null si no tiene. Puede estar aún pendiente. */
+  fincaId: string | null;
 }
 
-export function crearCuentasEjemplo(): ServicioCuentas & { sesion(): SesionDemo | null } {
+// Global y no por instancia: las fincas de ejemplo (FINCAS) son compartidas y sus ids no se pueden repetir.
+let fincasNuevas = 0;
+
+const slug = (texto: string) =>
+  texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+export function crearCuentasEjemplo(): ServicioCuentas & {
+  sesion(): SesionDemo | null;
+  /** Quién atiende cada finca de ejemplo: lo usa la administración de ejemplo. */
+  propietario(fincaId: string): Pick<Perfil, 'nombre' | 'telefono'> | null;
+} {
   const cuentas = new Map<string, Cuenta>();
   const oyentes = new Set<(perfil: Perfil | null) => void>();
   let actual: Cuenta | null = null;
@@ -52,8 +70,7 @@ export function crearCuentasEjemplo(): ServicioCuentas & { sesion(): SesionDemo 
         rol === 'comprador'
           ? [{ id: nuevoId(), direccion: 'Carrera 1 # 2-3 (ejemplo)', indicaciones: '', municipio: municipio('tulua') }]
           : [],
-      finca:
-        rol === 'productor' ? { nombre: 'Finca La Esperanza', municipio: municipio('tulua'), estado: 'validada' } : null,
+      fincaId: rol === 'productor' ? (FINCAS.find((f) => f.slug === 'finca-la-esperanza')?.id ?? null) : null,
     });
 
   const avisar = () => oyentes.forEach((f) => f(actual ? { ...actual.perfil } : null));
@@ -72,14 +89,28 @@ export function crearCuentasEjemplo(): ServicioCuentas & { sesion(): SesionDemo 
     async registrar(datos) {
       const correo = llave(datos.correo);
       if (cuentas.has(correo)) throw new ErrorCuenta('Ya existe una cuenta con ese correo. Intenta ingresar.');
+      let fincaId: string | null = null;
+      if (datos.rol === 'productor') {
+        // Igual que public.crear_perfil: la finca nueva siempre empieza pendiente y aún no vende.
+        const nombre = datos.finca.trim();
+        if (nombre.length < 3 || nombre.length > 80)
+          throw new ErrorCuenta('El nombre de la finca debe tener entre 3 y 80 caracteres');
+        fincaId = `finca-demo-${++fincasNuevas}`;
+        FINCAS.push({
+          id: fincaId,
+          slug: [slug(nombre), fincaId].filter(Boolean).join('-'),
+          nombre,
+          municipio: municipio(datos.municipioId),
+          estado: 'pendiente',
+          historia: '',
+          metodoCultivo: '',
+        });
+      }
       const cuenta: Cuenta = {
         perfil: { id: nuevoId(), correo, nombre: datos.nombre, telefono: '', rol: datos.rol },
         contrasena: datos.contrasena,
         direcciones: [],
-        finca:
-          datos.rol === 'productor'
-            ? { nombre: datos.finca, municipio: municipio(datos.municipioId), estado: 'pendiente' }
-            : null,
+        fincaId,
       };
       cuentas.set(correo, cuenta);
       actual = cuenta;
@@ -114,7 +145,16 @@ export function crearCuentasEjemplo(): ServicioCuentas & { sesion(): SesionDemo 
       const cuenta = exigir();
       cuenta.direcciones = cuenta.direcciones.filter((d) => d.id !== id);
     },
-    miFinca: async () => exigir().finca,
-    sesion: () => (actual ? { perfil: { ...actual.perfil }, direcciones: [...actual.direcciones] } : null),
+    async miFinca(): Promise<MiFinca | null> {
+      const finca = FINCAS.find((f) => f.id === exigir().fincaId);
+      return finca ? { nombre: finca.nombre, municipio: { ...finca.municipio }, estado: finca.estado } : null;
+    },
+    propietario(fincaId) {
+      for (const c of cuentas.values())
+        if (c.fincaId === fincaId) return { nombre: c.perfil.nombre, telefono: c.perfil.telefono };
+      return null;
+    },
+    sesion: () =>
+      actual ? { perfil: { ...actual.perfil }, direcciones: [...actual.direcciones], fincaId: actual.fincaId } : null,
   };
 }

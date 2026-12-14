@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router';
 import { Acceso } from './componentes/Acceso.tsx';
 import { Disposicion } from './componentes/Disposicion.tsx';
 import { Accesibilidad } from './paginas/Accesibilidad.tsx';
+import { Administracion } from './paginas/Administracion.tsx';
 import { Ayuda } from './paginas/Ayuda.tsx';
 import { Carrito } from './paginas/Carrito.tsx';
 import { Catalogo } from './paginas/Catalogo.tsx';
@@ -16,10 +17,9 @@ import { Ingresar } from './paginas/Ingresar.tsx';
 import { Inicio } from './paginas/Inicio.tsx';
 import { MiFinca } from './paginas/MiFinca.tsx';
 import { NoEncontrada } from './paginas/NoEncontrada.tsx';
-import { Pedidos } from './paginas/Pedidos.tsx';
+import { Pedidos, PedidosSinSesion } from './paginas/Pedidos.tsx';
 import { PerfilProductor } from './paginas/PerfilProductor.tsx';
 import { Productores } from './paginas/Productores.tsx';
-import { Proximamente } from './paginas/Proximamente.tsx';
 import { Registro } from './paginas/Registro.tsx';
 
 export function App() {
@@ -36,13 +36,20 @@ export function App() {
           path="carrito/finalizar"
           element={<Acceso roles={['comprador']}>{(p) => <Finalizar perfil={p} />}</Acceso>}
         />
-        <Route path="pedidos" element={<Acceso roles={['comprador']}>{(p) => <Pedidos perfil={p} />}</Acceso>} />
+        <Route
+          path="pedidos"
+          element={
+            <Acceso roles={['comprador']} invitado={<PedidosSinSesion />}>
+              {(p) => <Pedidos perfil={p} />}
+            </Acceso>
+          }
+        />
         <Route path="mi-finca" element={<Acceso roles={['productor']}>{(p) => <MiFinca perfil={p} />}</Acceso>} />
         <Route
           path="administracion"
           element={
             <Acceso roles={['administrador']}>
-              {() => <Proximamente titulo="Administración" texto="Aquí se validarán los nuevos productores." />}
+              {(p) => <Administracion perfil={p} />}
             </Acceso>
           }
         />

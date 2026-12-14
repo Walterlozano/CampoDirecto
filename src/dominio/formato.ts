@@ -3,7 +3,13 @@ const cantidades = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 });
 
 export const formatoPrecio = (valor: number) => `$${pesos.format(valor)}`;
 
-const PLURALES: Record<string, string> = { manojo: 'manojos', unidad: 'unidades', canastilla: 'canastillas' };
+const PLURALES: Record<string, string> = {
+  manojo: 'manojos',
+  unidad: 'unidades',
+  canastilla: 'canastillas',
+  libra: 'libras',
+  docena: 'docenas',
+};
 
 export function formatoCantidad(valor: number, unidad: string) {
   const nombre = valor === 1 ? unidad : (PLURALES[unidad] ?? unidad);

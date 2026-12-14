@@ -6,11 +6,14 @@ import { ErrorCuenta } from '../dominio/cuentas.ts';
 import { fechasDeEntrega, puedeCancelar, type Pedido, type ServicioPedidos } from '../dominio/pedidos.ts';
 import type { Producto } from '../dominio/tipos.ts';
 import type { SesionDemo } from './cuentas-ejemplo.ts';
-import { FINCAS, PRODUCTOS, ZONAS } from './ejemplo.ts';
+import { FINCAS, PAUSADOS, PRODUCTOS, ZONAS } from './ejemplo.ts';
 
-const validadas = new Set(FINCAS.filter((f) => f.estado === 'validada').map((f) => f.id));
+const validada = (fincaId: string) => FINCAS.some((f) => f.id === fincaId && f.estado === 'validada');
 
-export function crearPedidosEjemplo(sesion: () => SesionDemo | null, hoy: () => Date = () => new Date()): ServicioPedidos {
+export function crearPedidosEjemplo(
+  sesion: () => SesionDemo | null,
+  hoy: () => Date = () => new Date(),
+): ServicioPedidos & { todos(): Pedido[] } {
   const porCuenta = new Map<string, Pedido[]>();
   let numero = 1000;
   let serie = 0;
@@ -23,6 +26,8 @@ export function crearPedidosEjemplo(sesion: () => SesionDemo | null, hoy: () => 
   const delUsuario = (id: string) => porCuenta.get(id) ?? [];
 
   return {
+    /** Todos los pedidos guardados, de todas las cuentas: los usa el panel del productor de ejemplo. */
+    todos: () => [...porCuenta.values()].flat(),
     misPedidos: async () => structuredClone(delUsuario(exigir().perfil.id)),
 
     async crear({ direccionId, fecha, horaInicio, lineas }) {
@@ -43,7 +48,7 @@ export function crearPedidosEjemplo(sesion: () => SesionDemo | null, hoy: () => 
         throw new ErrorCuenta('Revisa tu carrito: hay productos repetidos.');
 
       const pedidas = lineas.map((l) => ({ ...l, producto: PRODUCTOS.find((p) => p.id === l.productoId) }));
-      if (pedidas.some((l) => !l.producto || !validadas.has(l.producto.finca.id)))
+      if (pedidas.some((l) => !l.producto || PAUSADOS.has(l.producto.id) || !validada(l.producto.finca.id)))
         throw new ErrorCuenta('Algunos productos de tu carrito ya no están disponibles. Revisa tu carrito.');
       const listas = pedidas as { productoId: string; cantidad: number; producto: Producto }[];
       const falta = listas

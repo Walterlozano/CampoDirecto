@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { ErrorCuenta } from '../dominio/cuentas.ts';
 import type { EstadoPedido, Pedido, ServicioPedidos } from '../dominio/pedidos.ts';
 
-interface FilaPedido {
+export interface FilaPedido {
   id: string;
   numero: number;
   estado: EstadoPedido;
@@ -24,12 +24,12 @@ interface FilaPedido {
   lineas: { producto_id: string; nombre: string; unidad: string; precio: number; cantidad: number }[];
 }
 
-const COLUMNAS = `id, numero, estado, motivo_rechazo, conductor, finca_id, finca_nombre, finca:fincas(slug),
+export const COLUMNAS = `id, numero, estado, motivo_rechazo, conductor, finca_id, finca_nombre, finca:fincas(slug),
   direccion, indicaciones, municipio:municipios!inner(id, nombre), fecha_entrega, hora_inicio, hora_fin,
   costo_envio, subtotal, creado_en, lineas:pedido_lineas(producto_id, nombre, unidad, precio, cantidad)`;
 
 /** Los mensajes de las funciones de pedidos (P0001) están escritos para la persona; el resto, no. */
-function traducir(error: { code?: string; message?: string } | null): never {
+export function traducir(error: { code?: string; message?: string } | null): never {
   if (error?.code === 'P0001' && error.message) throw new ErrorCuenta(error.message, { cause: error });
   throw new ErrorCuenta('No pudimos completar la acción. Revisa tu conexión e inténtalo de nuevo.', { cause: error });
 }

@@ -14,7 +14,7 @@ interface FilaFinca {
   metodo_cultivo: string;
   municipio: FilaMunicipio;
 }
-interface FilaProducto {
+export interface FilaProducto {
   id: string;
   slug: string;
   nombre: string;
@@ -26,8 +26,26 @@ interface FilaProducto {
   disponible: number;
   certificaciones: string[];
   imagen_url: string | null;
-  finca: { id: string; slug: string; nombre: string; municipio: FilaMunicipio };
+  estado?: 'publicado' | 'pausado';
+  finca: { id: string; slug: string; nombre: string; estado?: string; municipio: FilaMunicipio };
 }
+export const COLUMNAS_PRODUCTO = `id, slug, nombre, descripcion, categoria, tipo_cultivo, precio, unidad, disponible,
+  certificaciones, imagen_url, finca:fincas!inner(id, slug, nombre, estado, municipio:municipios!inner(id, nombre))`;
+
+export const aProducto = ({
+  tipo_cultivo,
+  imagen_url,
+  estado: _publicacion,
+  finca: { estado: _validacion, ...finca },
+  ...p
+}: FilaProducto) => ({
+  ...p,
+  finca,
+  tipoCultivo: tipo_cultivo,
+  imagenUrl: imagen_url,
+  disponible: Number(p.disponible),
+});
+
 interface FilaZona extends FilaMunicipio {
   zona: { costo_envio: number; ventanas: { hora_inicio: string; hora_fin: string }[] } | null;
 }
@@ -37,20 +55,15 @@ export function crearRepositorioSupabase(bd: SupabaseClient): Repositorio {
     async productos() {
       const { data, error } = await bd
         .from('productos')
-        .select(
-          `id, slug, nombre, descripcion, categoria, tipo_cultivo, precio, unidad, disponible, certificaciones,
-           imagen_url, finca:fincas!inner(id, slug, nombre, municipio:municipios!inner(id, nombre))`,
-        )
+        .select(COLUMNAS_PRODUCTO)
+        // Un productor también lee los suyos pausados o de su finca sin validar: el catálogo público no.
+        .eq('estado', 'publicado')
+        .eq('finca.estado', 'validada')
         .order('actualizado_en', { ascending: false })
         .order('id')
         .overrideTypes<FilaProducto[], { merge: false }>();
       if (error) throw error;
-      return data.map(({ tipo_cultivo, imagen_url, ...p }) => ({
-        ...p,
-        tipoCultivo: tipo_cultivo,
-        imagenUrl: imagen_url,
-        disponible: Number(p.disponible),
-      }));
+      return data.map(aProducto);
     },
     async fincas() {
       const { data, error } = await bd

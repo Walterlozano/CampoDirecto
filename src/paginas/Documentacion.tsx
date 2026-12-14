@@ -173,7 +173,8 @@ const CAMBIOS = [
   ['Diez roles de color y tres tonos de apoyo', 'Se agregó tierra claro (#F3E9DC) para los tubérculos y una paleta de alto contraste opcional.'],
   ['Precio de 22 px en la tarjeta', 'Se usa 20 px para respetar la escala.'],
   ['Accesibilidad con WCAG 2.1', 'La meta de la web es WCAG 2.2, nivel AA.'],
-  ['Seguimiento y panel del productor', 'Pendientes: llegan con la gestión de pedidos.'],
+  ['Seguimiento y panel del productor', 'El seguimiento está en "Pedidos" y el panel en "Mi finca", con pestañas de pedidos y productos.'],
+  ['Validación de productores', 'El administrador valida o rechaza las fincas nuevas en "Administración"; solo las validadas venden.'],
 ];
 
 function Seccion({ id, titulo, children }: { id: string; titulo: string; children: ReactNode }) {

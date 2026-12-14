@@ -21,8 +21,9 @@ ejemplo viven en memoria y se borran al recargar.
 ## Conectar Supabase
 
 1. Creen un proyecto en Supabase.
-2. En **SQL Editor**, ejecuten en este orden `20261123000000_catalogo.sql` y `20261123010000_cuentas.sql` (en
-   `supabase/migrations`) y después `supabase/seed.sql`.
+2. En **SQL Editor**, ejecuten en este orden los archivos de `supabase/migrations`: `20261123000000_catalogo.sql`,
+   `20261123010000_cuentas.sql`, `20261211000000_pedidos.sql` y `20261214000000_panel_productor.sql`. Después,
+   `supabase/seed.sql`. Si ya tenían las anteriores, basta con ejecutar la del panel del productor.
 3. En **Authentication > URL Configuration**, pongan `http://localhost:5173` como Site URL y agreguen
    `http://localhost:5173/cuenta` y `http://localhost:5173/restablecer` como Redirect URLs.
 4. Creen `.env.local` con `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (la clave **publicable**). Al final de
@@ -36,6 +37,9 @@ Editor ejecuten:
 update public.perfiles set rol = 'administrador'
 where id = (select id from auth.users where email = 'correo-de-la-persona');
 ```
+
+El administrador valida o rechaza las fincas nuevas en **Administración**. Una finca recién registrada queda
+pendiente: hasta que la validen, su productor no puede publicar productos ni recibir pedidos.
 
 La clave secreta (`service_role`) nunca va en el proyecto: todo lo que empieza por `VITE_` queda visible en el
 navegador.
@@ -126,7 +130,7 @@ Notas:
 | 2. Explorar | 1, 2, 3, 4 y 6 | Lista |
 | 3. Cuentas | 7 | Lista |
 | 4. Comprar | 8 y 9 | Lista: pedido por finca, pago contra entrega y "Mis pedidos" |
-| 5. Vender y seguir | 10, 12 y 13 | Pendiente |
+| 5. Vender y seguir | 10, 12 y 13 | Lista: panel del productor (preparar, enviar, entregar o rechazar pedidos con motivo; crear, editar y pausar productos) y validación de fincas en Administración |
 | 6. Completar | 5, 11 y 14 | Pendiente |
 
 ## Decisiones del equipo
