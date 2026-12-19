@@ -55,6 +55,8 @@ export function crearCuentasEjemplo(): ServicioCuentas & {
   sesion(): SesionDemo | null;
   /** Quién atiende cada finca de ejemplo: lo usa la administración de ejemplo. */
   propietario(fincaId: string): Pick<Perfil, 'nombre' | 'telefono'> | null;
+  /** Cuántas cuentas hay de cada rol: lo usan las métricas de la administración de ejemplo. */
+  roles(): { compradores: number; productores: number };
 } {
   const cuentas = new Map<string, Cuenta>();
   const oyentes = new Set<(perfil: Perfil | null) => void>();
@@ -148,6 +150,13 @@ export function crearCuentasEjemplo(): ServicioCuentas & {
     async miFinca(): Promise<MiFinca | null> {
       const finca = FINCAS.find((f) => f.id === exigir().fincaId);
       return finca ? { nombre: finca.nombre, municipio: { ...finca.municipio }, estado: finca.estado } : null;
+    },
+    roles() {
+      const todas = [...cuentas.values()];
+      return {
+        compradores: todas.filter((c) => c.perfil.rol === 'comprador').length,
+        productores: todas.filter((c) => c.perfil.rol === 'productor').length,
+      };
     },
     propietario(fincaId) {
       for (const c of cuentas.values())

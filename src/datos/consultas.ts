@@ -17,16 +17,21 @@ export const useDirecciones = (usuarioId: string) =>
     queryFn: async () => (await obtenerServicios()).cuentas.direcciones(),
   });
 
-export const useMisPedidos = (usuarioId: string) =>
+/** Con `revisarCadaMs`, se vuelve a pedir solo para notar cambios (lo usan los avisos). */
+export const useMisPedidos = (usuarioId: string, revisarCadaMs?: number) =>
   useQuery({
     queryKey: ['privado', usuarioId, 'pedidos'],
     queryFn: async () => (await obtenerServicios()).pedidos.misPedidos(),
+    refetchInterval: revisarCadaMs,
+    refetchIntervalInBackground: Boolean(revisarCadaMs),
   });
 
-export const usePedidosRecibidos = (usuarioId: string) =>
+export const usePedidosRecibidos = (usuarioId: string, revisarCadaMs?: number) =>
   useQuery({
     queryKey: ['privado', usuarioId, 'pedidos-recibidos'],
     queryFn: async () => (await obtenerServicios()).finca.pedidosRecibidos(),
+    refetchInterval: revisarCadaMs,
+    refetchIntervalInBackground: Boolean(revisarCadaMs),
   });
 
 export const useMisProductos = (usuarioId: string) =>
@@ -39,6 +44,12 @@ export const useFincasPorRevisar = (usuarioId: string) =>
   useQuery({
     queryKey: ['privado', usuarioId, 'fincas-por-revisar'],
     queryFn: async () => (await obtenerServicios()).administracion.fincas(),
+  });
+
+export const useMetricas = (usuarioId: string) =>
+  useQuery({
+    queryKey: ['privado', usuarioId, 'metricas'],
+    queryFn: async () => (await obtenerServicios()).administracion.metricas(),
   });
 
 export const useMiFinca = (usuarioId: string) =>

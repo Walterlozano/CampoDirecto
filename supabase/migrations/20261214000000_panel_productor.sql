@@ -3,8 +3,10 @@
 -- el administrador valida o rechaza las fincas nuevas.
 -- Igual que en la fase 4, las tablas siguen siendo de solo lectura: todo cambio pasa por funciones que
 -- comprueban en el servidor que la finca es de quien llama.
+-- Se puede ejecutar más de una vez: reemplaza lo que ya exista, sin tocar los datos.
 
 -- El dueño ve todos sus productos, también los pausados. El público sigue viendo solo los publicados.
+drop policy if exists "ver mis productos" on public.productos;
 create policy "ver mis productos" on public.productos for select to authenticated
   using (
     exists (
@@ -14,7 +16,7 @@ create policy "ver mis productos" on public.productos for select to authenticate
   );
 
 -- Recibido → En preparación → En camino → Entregado. Al salir hacia el comprador se puede anotar quién entrega.
-create function public.avanzar_pedido(p_pedido uuid, p_conductor text default null)
+create or replace function public.avanzar_pedido(p_pedido uuid, p_conductor text default null)
 returns text
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -52,7 +54,7 @@ end;
 $$;
 
 -- Rechazar solo antes de que salga de la finca, siempre con motivo; el inventario vuelve.
-create function public.rechazar_pedido(p_pedido uuid, p_motivo text)
+create or replace function public.rechazar_pedido(p_pedido uuid, p_motivo text)
 returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -82,7 +84,7 @@ end;
 $$;
 
 -- Crea (p_id null) o edita un producto de la finca validada de quien llama. Devuelve su id.
-create function public.guardar_producto(
+create or replace function public.guardar_producto(
   p_id uuid,
   p_nombre text,
   p_descripcion text,
@@ -174,13 +176,13 @@ grant execute on function public.guardar_producto(uuid, text, text, text, text, 
 
 -- Administración: validar o rechazar fincas. El rol de administrador solo se da desde la base de datos
 -- (crear_perfil nunca lo asigna), así que basta con revisarlo aquí.
-create function public.es_administrador() returns boolean
+create or replace function public.es_administrador() returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.perfiles where id = auth.uid() and rol = 'administrador');
 $$;
 
 -- Todas las fincas con su productor, para revisarlas. Las pendientes primero.
-create function public.fincas_por_revisar()
+create or replace function public.fincas_por_revisar()
 returns table (
   id uuid, nombre text, municipio_id text, municipio text, estado text, creado_en timestamptz,
   productor text, telefono text, productos bigint
@@ -202,7 +204,7 @@ end;
 $$;
 
 -- Validada: la finca y sus productos publicados aparecen en el catálogo. Rechazada: dejan de aparecer.
-create function public.revisar_finca(p_finca uuid, p_estado text) returns void
+create or replace function public.revisar_finca(p_finca uuid, p_estado text) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   if not public.es_administrador() then

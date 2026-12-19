@@ -12,6 +12,7 @@ export function crearServicios(): Servicios {
   const administracion = crearAdministracionEjemplo(
     () => cuentas.sesion(),
     (id) => cuentas.propietario(id),
+    { roles: () => cuentas.roles(), pedidos: () => pedidos.conComprador() },
   );
   return { repositorio: repositorioEjemplo, cuentas, pedidos, finca, administracion };
 }

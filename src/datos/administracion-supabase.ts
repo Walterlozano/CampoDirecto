@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { EstadoFinca, ServicioAdministracion } from '../dominio/administracion.ts';
+import { sinPedidos, type EstadoFinca, type ServicioAdministracion } from '../dominio/administracion.ts';
 import { traducir } from './pedidos-supabase.ts';
 
 interface FilaFinca {
@@ -30,6 +30,23 @@ export function crearAdministracionSupabase(bd: SupabaseClient): ServicioAdminis
         telefono: f.telefono ?? '',
         productos: Number(f.productos),
       }));
+    },
+    async metricas() {
+      const { data, error } = await bd.rpc('metricas_plataforma');
+      if (error) traducir(error);
+      const m = data as Record<string, number> & { por_estado: Record<string, number> };
+      return {
+        compradores: Number(m.compradores),
+        productores: Number(m.productores),
+        pedidos: Number(m.pedidos),
+        ultimos7: Number(m.ultimos7),
+        porEstado: { ...sinPedidos(), ...m.por_estado },
+        ventasEntregadas: Number(m.ventas_entregadas),
+        compradoresConPedido: Number(m.compradores_con_pedido),
+        compradoresQueRepiten: Number(m.compradores_que_repiten),
+        publicados: Number(m.publicados),
+        agotados: Number(m.agotados),
+      };
     },
     async revisarFinca(id, estado) {
       const { error } = await bd.rpc('revisar_finca', { p_finca: id, p_estado: estado });

@@ -1,12 +1,30 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { BadgeCheck, CircleX, Clock, MapPin, Phone, ShieldCheck, Sprout, UserRound, type LucideIcon } from 'lucide-react';
+import {
+  BadgeCheck,
+  ChartColumn,
+  CircleX,
+  Clock,
+  MapPin,
+  Package,
+  Phone,
+  Repeat,
+  ShieldCheck,
+  Sprout,
+  Truck,
+  UserRound,
+  Users,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react';
 import { useId, useState } from 'react';
 import { Cargando, Fallo, MensajeError, Vacio } from '../componentes/Estados.tsx';
 import { useEnvio } from '../componentes/Formulario.tsx';
-import { useFincasPorRevisar } from '../datos/consultas.ts';
+import { useFincasPorRevisar, useMetricas } from '../datos/consultas.ts';
 import { obtenerServicios } from '../datos/repositorio.ts';
-import { cuentaPorEstado, type EstadoFinca, type FincaPorRevisar } from '../dominio/administracion.ts';
+import { cuentaPorEstado, indicadores, type EstadoFinca, type FincaPorRevisar, type Metricas } from '../dominio/administracion.ts';
 import type { Perfil } from '../dominio/cuentas.ts';
+import { formatoPrecio } from '../dominio/formato.ts';
+import { ESTADOS_PEDIDO, ETIQUETA_ESTADO } from '../dominio/pedidos.ts';
 
 const ESTADO: Record<EstadoFinca, { texto: string; plural: string; Icono: LucideIcon; clase: string }> = {
   pendiente: { texto: 'Por revisar', plural: 'Por revisar', Icono: Clock, clase: 'bg-ambar-claro text-ambar-oscuro' },
@@ -33,12 +51,16 @@ export function Administracion({ perfil }: { perfil: Perfil }) {
       <div className="sobre-verde relative isolate overflow-hidden rounded-3xl bg-marca p-6 text-fondo shadow-alta md:p-10">
         <ShieldCheck aria-hidden="true" className="absolute -right-6 -bottom-8 -z-10 size-48 text-fondo/10 md:size-64" />
         <p className="text-apoyo font-medium text-fondo/80">Panel de administración</p>
-        <h1 className="text-h3 font-bold md:text-h1">Validar productores</h1>
+        <h1 className="text-h3 font-bold md:text-h1">Métricas y productores</h1>
         <p className="mt-2 max-w-2xl text-fondo/90">
-          Revisa las fincas que se registran. Solo las validadas aparecen en el catálogo y pueden recibir pedidos.
+          Sigue cómo va la plataforma y revisa las fincas que se registran. Solo las validadas aparecen en el catálogo
+          y pueden recibir pedidos.
         </p>
       </div>
 
+      <SeccionMetricas usuarioId={perfil.id} />
+
+      <h2 className="-mb-2 text-h3 font-semibold md:-mb-4">Fincas</h2>
       {fincas.isPending && <Cargando texto="Cargando las fincas" tarjetas={false} />}
       {fincas.isError && <Fallo alReintentar={() => void fincas.refetch()} />}
 
@@ -105,6 +127,103 @@ export function Administracion({ perfil }: { perfil: Perfil }) {
   );
 }
 
+const porcentaje = new Intl.NumberFormat('es-CO', { style: 'percent', maximumFractionDigits: 0 });
+const enPorcentaje = (valor: number | null) => (valor === null ? 'Sin datos' : porcentaje.format(valor));
+
+function SeccionMetricas({ usuarioId }: { usuarioId: string }) {
+  const metricas = useMetricas(usuarioId);
+  return (
+    <section aria-labelledby="titulo-metricas" className="flex flex-col gap-4">
+      <div>
+        <h2 id="titulo-metricas" className="flex items-center gap-2 text-h3 font-semibold">
+          <ChartColumn aria-hidden="true" className="size-6 text-marca" />
+          Métricas de la plataforma
+        </h2>
+        <p className="text-debil">Cifras agregadas de toda la plataforma, sin datos personales.</p>
+      </div>
+      {metricas.isPending && <Cargando texto="Calculando las métricas" tarjetas={false} />}
+      {metricas.isError && <Fallo alReintentar={() => void metricas.refetch()} />}
+      {metricas.data && <Cifras m={metricas.data} />}
+    </section>
+  );
+}
+
+function Cifras({ m }: { m: Metricas }) {
+  const { tasaEntrega, recompra, ticketPromedio } = indicadores(m);
+  const exito: { Icono: LucideIcon; nombre: string; valor: string; detalle: string }[] = [
+    {
+      Icono: Truck,
+      nombre: 'Tasa de entrega',
+      valor: enPorcentaje(tasaEntrega),
+      detalle: 'Pedidos entregados entre los que ya terminaron',
+    },
+    {
+      Icono: Repeat,
+      nombre: 'Compradores que repiten',
+      valor: enPorcentaje(recompra),
+      detalle: `${m.compradoresQueRepiten} de ${m.compradoresConPedido} con dos o más pedidos`,
+    },
+    {
+      Icono: Wallet,
+      nombre: 'Ventas entregadas',
+      valor: formatoPrecio(m.ventasEntregadas),
+      detalle: ticketPromedio === null ? 'Aún sin pedidos entregados' : `Pedido promedio: ${formatoPrecio(ticketPromedio)}`,
+    },
+  ];
+  const actividad: { Icono: LucideIcon; nombre: string; valor: number; detalle: string }[] = [
+    { Icono: Package, nombre: 'Pedidos', valor: m.pedidos, detalle: `${m.ultimos7} en los últimos 7 días` },
+    { Icono: Users, nombre: 'Compradores', valor: m.compradores, detalle: `${m.compradoresConPedido} ya compraron` },
+    { Icono: Sprout, nombre: 'Productores', valor: m.productores, detalle: 'Cuentas de productor' },
+    {
+      Icono: BadgeCheck,
+      nombre: 'Productos publicados',
+      valor: m.publicados,
+      detalle: m.agotados ? `${m.agotados} ${m.agotados === 1 ? 'agotado' : 'agotados'}` : 'Ninguno agotado',
+    },
+  ];
+
+  return (
+    <div className="flex flex-col gap-4">
+      <ul aria-label="Indicadores de éxito" className="grid gap-3 md:grid-cols-3 md:gap-4">
+        {exito.map(({ Icono, nombre, valor, detalle }) => (
+          <li key={nombre} className="flex animate-entrar gap-4 rounded-2xl border border-trazo-debil bg-verde-claro p-4 shadow-suave md:p-5">
+            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-marca text-fondo">
+              <Icono aria-hidden="true" className="size-5" />
+            </span>
+            <span>
+              <span className="block text-apoyo font-medium text-profundo">{nombre}</span>
+              <span className="block font-titulo text-h3 font-bold">{valor}</span>
+              <span className="block text-apoyo text-debil">{detalle}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <ul aria-label="Actividad" className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+        {actividad.map(({ Icono, nombre, valor, detalle }) => (
+          <li key={nombre} className="flex animate-entrar flex-col gap-2 rounded-2xl border border-trazo-debil bg-fondo p-4 shadow-suave md:p-5">
+            <Icono aria-hidden="true" className="size-5 text-marca" />
+            <span className="font-titulo text-h3 font-bold">{valor}</span>
+            <span>
+              <span className="block font-medium">{nombre}</span>
+              <span className="block text-apoyo text-debil">{detalle}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div className="rounded-2xl border border-trazo-debil bg-fondo p-4 md:p-5">
+        <h3 className="font-medium">Pedidos por estado</h3>
+        <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-apoyo">
+          {ESTADOS_PEDIDO.map((e) => (
+            <li key={e}>
+              {ETIQUETA_ESTADO[e]}: <span className="font-semibold">{m.porEstado[e]}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
 function TarjetaFinca({ finca, usuarioId }: { finca: FincaPorRevisar; usuarioId: string }) {
   const consultas = useQueryClient();
   const { enviando, error, enviar } = useEnvio();
@@ -121,6 +240,7 @@ function TarjetaFinca({ finca, usuarioId }: { finca: FincaPorRevisar; usuarioId:
         // La finca entra o sale del catálogo público.
         await Promise.all([
           consultas.invalidateQueries({ queryKey: ['privado', usuarioId, 'fincas-por-revisar'] }),
+          consultas.invalidateQueries({ queryKey: ['privado', usuarioId, 'metricas'] }),
           consultas.invalidateQueries({ queryKey: ['fincas'] }),
           consultas.invalidateQueries({ queryKey: ['productos'] }),
         ]);

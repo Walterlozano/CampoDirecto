@@ -13,7 +13,7 @@ const validada = (fincaId: string) => FINCAS.some((f) => f.id === fincaId && f.e
 export function crearPedidosEjemplo(
   sesion: () => SesionDemo | null,
   hoy: () => Date = () => new Date(),
-): ServicioPedidos & { todos(): Pedido[] } {
+): ServicioPedidos & { todos(): Pedido[]; conComprador(): { compradorId: string; pedido: Pedido }[] } {
   const porCuenta = new Map<string, Pedido[]>();
   let numero = 1000;
   let serie = 0;
@@ -28,6 +28,8 @@ export function crearPedidosEjemplo(
   return {
     /** Todos los pedidos guardados, de todas las cuentas: los usa el panel del productor de ejemplo. */
     todos: () => [...porCuenta.values()].flat(),
+    /** Cada pedido con la cuenta que lo hizo: lo usan las métricas de la administración de ejemplo. */
+    conComprador: () => [...porCuenta].flatMap(([compradorId, lista]) => lista.map((pedido) => ({ compradorId, pedido }))),
     misPedidos: async () => structuredClone(delUsuario(exigir().perfil.id)),
 
     async crear({ direccionId, fecha, horaInicio, lineas }) {

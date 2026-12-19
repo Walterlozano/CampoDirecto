@@ -5,6 +5,7 @@ import { FINCAS, PAUSADOS, PRODUCTOS } from '../src/datos/ejemplo.ts';
 import { crearFincaEjemplo } from '../src/datos/finca-ejemplo.ts';
 import { crearPedidosEjemplo } from '../src/datos/pedidos-ejemplo.ts';
 import { repositorioEjemplo } from '../src/datos/repositorio-ejemplo.ts';
+import { calcularMetricas, indicadores } from '../src/dominio/administracion.ts';
 import {
   puedeRechazar,
   resumenFinca,
@@ -148,8 +149,12 @@ describe('panel del productor de demostración', () => {
   });
 
   it('el administrador valida la finca nueva y desde ahí puede vender', async () => {
-    const { cuentas, finca } = await preparar();
-    const admin = crearAdministracionEjemplo(() => cuentas.sesion(), (id) => cuentas.propietario(id));
+    const { cuentas, finca, pedidos } = await preparar();
+    const admin = crearAdministracionEjemplo(() => cuentas.sesion(), (id) => cuentas.propietario(id), {
+      roles: () => cuentas.roles(),
+      pedidos: () => pedidos.conComprador(),
+      hoy: () => hoy,
+    });
     await cuentas.registrar({ rol: 'productor', nombre: 'Rosa', correo: 'rosa@ejemplo.com', contrasena: 'x'.repeat(8), finca: 'Finca El Guamo', municipioId: 'tulua' });
     expect(await cuentas.miFinca()).toMatchObject({ nombre: 'Finca El Guamo', estado: 'pendiente' });
     await expect(admin.fincas()).rejects.toThrow(/Solo un administrador/);
@@ -172,5 +177,62 @@ describe('panel del productor de demostración', () => {
     await admin.revisarFinca(guamo?.id ?? '', 'rechazada');
     expect((await repositorioEjemplo.productos()).some((p) => p.id === id)).toBe(false);
     await expect(admin.revisarFinca('no-existe', 'validada')).rejects.toThrow(/No encontramos/);
+  });
+
+  it('las métricas de la administración cuentan pedidos, ventas entregadas y compradores', async () => {
+    const { cuentas, finca, pedidos, id } = await preparar();
+    const admin = crearAdministracionEjemplo(() => cuentas.sesion(), (f) => cuentas.propietario(f), {
+      roles: () => cuentas.roles(),
+      pedidos: () => pedidos.conComprador(),
+      hoy: () => hoy,
+    });
+    for (let i = 0; i < 3; i++) await finca.avanzarPedido(id);
+    await expect(admin.metricas()).rejects.toThrow(/Solo un administrador/);
+    await cuentas.ingresar('admin@ejemplo.com', CONTRASENA_DEMO);
+    const m = await admin.metricas();
+    const [entregado] = pedidos.todos();
+    expect(m).toMatchObject({ pedidos: 1, ultimos7: 1, compradoresConPedido: 1, compradoresQueRepiten: 0 });
+    expect(m.porEstado).toMatchObject({ entregado: 1, recibido: 0 });
+    expect(m.ventasEntregadas).toBe(entregado?.subtotal);
+    expect(m.compradores).toBeGreaterThanOrEqual(1);
+    expect(m.publicados).toBe((await repositorioEjemplo.productos()).length);
+  });
+});
+
+describe('métricas de la plataforma', () => {
+  const pedido = (compradorId: string, estado: Pedido['estado'], subtotal: number, creadoEn = '2026-12-10T12:00:00Z') => ({
+    compradorId,
+    estado,
+    subtotal,
+    creadoEn,
+  });
+
+  it('calcula ventas, recompra, tasa de entrega y ticket promedio', () => {
+    const m = calcularMetricas({
+      roles: { compradores: 3, productores: 2 },
+      pedidos: [
+        pedido('ana', 'entregado', 10000),
+        pedido('ana', 'entregado', 20000, '2026-11-01T12:00:00Z'),
+        pedido('beto', 'rechazado', 5000),
+        pedido('carla', 'recibido', 8000),
+      ],
+      productos: [{ disponible: 4 }, { disponible: 0 }, { disponible: 0.5 }],
+      hoy: new Date('2026-12-14T12:00:00Z'),
+    });
+    expect(m).toMatchObject({
+      pedidos: 4,
+      ultimos7: 3,
+      ventasEntregadas: 30000,
+      compradoresConPedido: 3,
+      compradoresQueRepiten: 1,
+      publicados: 3,
+      agotados: 2,
+    });
+    expect(indicadores(m)).toEqual({ tasaEntrega: 2 / 3, recompra: 1 / 3, ticketPromedio: 15000 });
+  });
+
+  it('sin pedidos los indicadores quedan vacíos en lugar de dividir por cero', () => {
+    const m = calcularMetricas({ roles: { compradores: 0, productores: 0 }, pedidos: [], productos: [], hoy: new Date() });
+    expect(indicadores(m)).toEqual({ tasaEntrega: null, recompra: null, ticketPromedio: null });
   });
 });

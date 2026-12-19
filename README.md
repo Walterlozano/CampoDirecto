@@ -22,8 +22,9 @@ ejemplo viven en memoria y se borran al recargar.
 
 1. Creen un proyecto en Supabase.
 2. En **SQL Editor**, ejecuten en este orden los archivos de `supabase/migrations`: `20261123000000_catalogo.sql`,
-   `20261123010000_cuentas.sql`, `20261211000000_pedidos.sql` y `20261214000000_panel_productor.sql`. Después,
-   `supabase/seed.sql`. Si ya tenían las anteriores, basta con ejecutar la del panel del productor.
+   `20261123010000_cuentas.sql`, `20261211000000_pedidos.sql`, `20261214000000_panel_productor.sql` y
+   `20261214010000_metricas.sql`. Después, `supabase/seed.sql`. Si ya tenían las anteriores, basta con ejecutar las
+   que falten.
 3. En **Authentication > URL Configuration**, pongan `http://localhost:5173` como Site URL y agreguen
    `http://localhost:5173/cuenta` y `http://localhost:5173/restablecer` como Redirect URLs.
 4. Creen `.env.local` con `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (la clave **publicable**). Al final de

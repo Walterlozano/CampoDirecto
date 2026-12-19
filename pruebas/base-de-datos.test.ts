@@ -27,6 +27,8 @@ describe('migraciones, seed y RLS', () => {
     for (const m of readdirSync(new URL('migrations/', carpeta)).sort()) await bd.exec(leer(`migrations/${m}`));
     await bd.exec(leer('seed.sql'));
     await bd.exec(leer('seed.sql')); // debe poder repetirse
+    // Estas se ejecutan a mano en el SQL Editor: repetirlas no debe fallar.
+    for (const m of ['20261214000000_panel_productor', '20261214010000_metricas']) await bd.exec(leer(`migrations/${m}.sql`));
   }, 60_000);
 
   afterAll(() => bd.close());
@@ -407,6 +409,23 @@ describe('migraciones, seed y RLS', () => {
           await expect(como('anon', 'select * from public.fincas_por_revisar()')).rejects.toThrow(/permission denied/);
           await expect(de(beto, `update public.fincas set estado = 'validada'`)).rejects.toThrow(/permission denied/);
           expect(await fincaDe(beto)).toMatchObject({ estado: 'rechazada' });
+        });
+
+        it('las métricas solo las ve un administrador y coinciden con los datos', async () => {
+          const [{ m } = { m: {} }] = await de<{ m: Record<string, unknown> }>(ana, 'select public.metricas_plataforma() m');
+          const [real] = await como<Record<string, unknown>>(
+            'postgres',
+            `select (select count(*) from public.pedidos)::int as pedidos,
+              (select count(distinct comprador_id) from public.pedidos)::int as compradores_con_pedido,
+              (select coalesce(sum(subtotal), 0) from public.pedidos where estado = 'entregado')::int as ventas_entregadas,
+              (select count(*) from public.perfiles where rol = 'productor')::int as productores`,
+          );
+          expect(m).toMatchObject(real ?? {});
+          expect(Number(m.pedidos)).toBeGreaterThan(0);
+          expect(m.por_estado).toMatchObject({ entregado: expect.any(Number) });
+          for (const uid of [beto, carla])
+            await expect(de(uid, 'select public.metricas_plataforma()')).rejects.toThrow(/Solo un administrador/);
+          await expect(como('anon', 'select public.metricas_plataforma()')).rejects.toThrow(/permission denied/);
         });
 
         it('revisar_finca rechaza estados inventados y fincas que no existen', async () => {
