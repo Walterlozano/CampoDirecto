@@ -3,22 +3,24 @@ import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { formatoCantidad, formatoPrecio } from '../dominio/formato.ts';
 import { puedeComprar } from '../dominio/menu.ts';
-import { ETIQUETA_CULTIVO, type Producto } from '../dominio/tipos.ts';
+import type { Producto } from '../dominio/tipos.ts';
 import { useCarrito } from '../estado/carrito.tsx';
+import { useIdioma } from '../estado/idioma.tsx';
 import { useSesion } from '../estado/sesion.tsx';
 import { Cantidad } from './Cantidad.tsx';
 import { ImagenProducto } from './ImagenProducto.tsx';
 
 function Disponibilidad({ producto }: { producto: Producto }) {
+  const { t } = useIdioma();
   return producto.disponible >= 1 ? (
     <span className="flex items-center gap-1 text-apoyo text-profundo">
       <CircleCheck aria-hidden="true" className="size-4 shrink-0" />
-      {formatoCantidad(producto.disponible, producto.unidad)} disponibles
+      {t('producto.disponibles', { cantidad: formatoCantidad(producto.disponible, producto.unidad) })}
     </span>
   ) : (
     <span className="flex items-center gap-1 text-apoyo text-debil">
       <CircleX aria-hidden="true" className="size-4 shrink-0" />
-      Agotado
+      {t('producto.agotado')}
     </span>
   );
 }
@@ -26,6 +28,7 @@ function Disponibilidad({ producto }: { producto: Producto }) {
 /** Botón que, una vez agregado el producto, se vuelve selector de cantidad. */
 function AgregarRapido({ producto }: { producto: Producto }) {
   const { lineas, agregar, ponerCantidad, quitar } = useCarrito();
+  const { t } = useIdioma();
   const enCarrito = lineas.find((l) => l.productoId === producto.id)?.cantidad ?? 0;
   const anadir = useRef<HTMLButtonElement>(null);
   const mas = useRef<HTMLButtonElement>(null);
@@ -58,20 +61,21 @@ function AgregarRapido({ producto }: { producto: Producto }) {
       type="button"
       className="boton boton-primario w-full px-3"
       disabled={producto.disponible < 1}
-      aria-label={`Agregar ${producto.nombre} al carrito`}
+      aria-label={t('producto.agregarA', { nombre: producto.nombre })}
       onClick={() => {
         mover.current = true;
         agregar(producto, 1);
       }}
     >
       <Plus aria-hidden="true" className="hidden size-5 sm:block" />
-      Agregar
+      {t('producto.agregar')}
     </button>
   );
 }
 
 export function TarjetaProducto({ producto, className = '' }: { producto: Producto; className?: string }) {
   const { rol } = useSesion();
+  const { t } = useIdioma();
   return (
     <li
       className={`group tarjeta relative flex flex-col overflow-hidden transition-shadow hover:shadow-alta ${className}`}
@@ -80,7 +84,7 @@ export function TarjetaProducto({ producto, className = '' }: { producto: Produc
       {producto.tipoCultivo !== 'tradicional' && (
         <span className="insignia absolute top-2 left-2 max-w-[calc(100%-1rem)] bg-fondo text-profundo shadow-suave">
           <Leaf aria-hidden="true" className="size-3.5 shrink-0" />
-          {ETIQUETA_CULTIVO[producto.tipoCultivo].replace('Cultivo ', '').replace(/^./, (l) => l.toUpperCase())}
+          {t(`cultivo.${producto.tipoCultivo}`)}
         </span>
       )}
       <div className="flex flex-1 flex-col gap-1 p-3 md:p-4">

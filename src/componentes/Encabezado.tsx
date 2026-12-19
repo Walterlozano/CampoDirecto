@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   BookOpen,
   CircleQuestionMark,
+  Languages,
   MapPin,
   Package,
   Search,
@@ -16,8 +17,10 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
+import type { Clave } from '../dominio/idioma.ts';
 import { menuPorRol, opcionActiva, puedeComprar, type IconoMenu } from '../dominio/menu.ts';
 import { useCarrito } from '../estado/carrito.tsx';
+import { useIdioma } from '../estado/idioma.tsx';
 import { useMunicipio } from '../estado/municipio.tsx';
 import { useSesion } from '../estado/sesion.tsx';
 import { Logo } from './Logo.tsx';
@@ -33,10 +36,10 @@ const ICONOS: Record<IconoMenu, LucideIcon> = {
 };
 
 /** En móvil, las páginas de detalle cambian el encabezado verde por una barra para volver. */
-function volverDesde(ruta: string) {
-  if (ruta.startsWith('/productos/')) return { a: '/productos', texto: 'Productos' };
-  if (ruta.startsWith('/productores/')) return { a: '/productores', texto: 'Productores' };
-  if (ruta.startsWith('/ayuda/')) return { a: '/ayuda', texto: 'Ayuda e información' };
+function volverDesde(ruta: string): { a: string; texto: Clave } | null {
+  if (ruta.startsWith('/productos/')) return { a: '/productos', texto: 'menu.productos' };
+  if (ruta.startsWith('/productores/')) return { a: '/productores', texto: 'menu.productores' };
+  if (ruta.startsWith('/ayuda/')) return { a: '/ayuda', texto: 'encabezado.ayudaCompleta' };
   return null;
 }
 
@@ -45,13 +48,14 @@ const conBuscador = (ruta: string) => /^\/(productos|productores)(\/|$)/.test(ru
 
 function BotonCarrito({ className }: { className: string }) {
   const { lineas, abrirPanel } = useCarrito();
+  const { tn } = useIdioma();
   const n = lineas.length;
   return (
     <button
       type="button"
       onClick={abrirPanel}
       aria-haspopup="dialog"
-      aria-label={`Carrito: ${n} ${n === 1 ? 'producto' : 'productos'}`}
+      aria-label={tn('encabezado.carrito', n)}
       className={`relative grid size-11 shrink-0 place-items-center rounded-full ${className}`}
     >
       <ShoppingCart aria-hidden="true" className="size-6" />
@@ -69,6 +73,7 @@ export function Buscador({ grande = false }: { grande?: boolean }) {
   const { pathname } = useLocation();
   const [params] = useSearchParams();
   const campo = useRef<HTMLInputElement>(null);
+  const { t } = useIdioma();
   const q = params.get('q') ?? '';
 
   useEffect(() => {
@@ -91,20 +96,20 @@ export function Buscador({ grande = false }: { grande?: boolean }) {
         ref={campo}
         type="search"
         defaultValue={q}
-        aria-label="Buscar productos o fincas"
-        placeholder="Buscar productos o fincas"
+        aria-label={t('buscador.texto')}
+        placeholder={t('buscador.texto')}
         enterKeyHint="search"
         className={`campo rounded-full border-fondo pl-5 text-fuerte ${grande ? 'min-h-15 pr-16 shadow-alta sm:pr-36 sm:pl-7' : 'pr-14'}`}
       />
       <button
         type="submit"
-        aria-label="Buscar"
+        aria-label={t('buscador.boton')}
         className={`absolute flex items-center justify-center gap-2 rounded-full bg-marca font-titulo font-medium text-fondo hover:bg-profundo focus-visible:outline-profundo! ${
           grande ? 'top-1.5 right-1.5 h-12 min-w-12 sm:px-6' : 'top-0.5 right-0.5 size-11'
         }`}
       >
         <Search aria-hidden="true" className="size-5" />
-        {grande && <span className="hidden sm:inline">Buscar</span>}
+        {grande && <span className="hidden sm:inline">{t('buscador.boton')}</span>}
       </button>
     </form>
   );
@@ -112,6 +117,7 @@ export function Buscador({ grande = false }: { grande?: boolean }) {
 
 function Zona() {
   const { resultado } = useMunicipio();
+  const { t } = useIdioma();
   const zona = resultado && resultado.tipo !== 'desconocido' ? resultado.zona : null;
   return (
     <Link
@@ -120,8 +126,10 @@ function Zona() {
     >
       <MapPin aria-hidden="true" className="size-5 shrink-0" />
       <span>
-        {zona ? (resultado?.tipo === 'cubierto' ? 'Entregar en' : 'Sin entrega en') : '¿Dónde entregamos?'}
-        <span className="block font-semibold">{zona?.nombre ?? 'Elige tu municipio'}</span>
+        {zona
+          ? t(resultado?.tipo === 'cubierto' ? 'encabezado.entregarEn' : 'encabezado.sinEntregaEn')
+          : t('encabezado.dondeEntregamos')}
+        <span className="block font-semibold">{zona?.nombre ?? t('encabezado.eligeMunicipio')}</span>
       </span>
     </Link>
   );
@@ -143,6 +151,7 @@ function useSobreFoto() {
 function MenuPrincipal({ enLinea }: { enLinea: boolean }) {
   const { pathname } = useLocation();
   const { rol } = useSesion();
+  const { t } = useIdioma();
   const color = (activa: boolean) => {
     if (enLinea)
       return `${activa ? 'font-semibold text-marca md:border-fondo' : 'font-medium text-debil md:border-transparent md:hover:border-fondo/60'} md:text-fondo md:focus-visible:outline-fondo`;
@@ -152,10 +161,16 @@ function MenuPrincipal({ enLinea }: { enLinea: boolean }) {
   };
   // El menú por rol tiene cinco opciones; esta sexta solo cabe en pantallas grandes (en móvil está en Ayuda).
   const opciones = [
-    ...menuPorRol(rol).map((o) => ({ ...o, Icono: ICONOS[o.icono], activa: opcionActiva(o, pathname), soloGrande: false })),
+    ...menuPorRol(rol).map((o) => ({
+      ...o,
+      corto: t(`menu.${o.icono}`),
+      Icono: ICONOS[o.icono],
+      activa: opcionActiva(o, pathname),
+      soloGrande: false,
+    })),
     {
       ruta: '/documentacion',
-      corto: 'Documentación',
+      corto: t('menu.documentacion'),
       Icono: BookOpen,
       activa: pathname === '/documentacion',
       soloGrande: true,
@@ -163,7 +178,7 @@ function MenuPrincipal({ enLinea }: { enLinea: boolean }) {
   ];
   return (
     <nav
-      aria-label="Principal"
+      aria-label={t('menu.principal')}
       className={`fixed inset-x-0 bottom-0 z-20 border-t border-trazo-debil bg-fondo pb-[env(safe-area-inset-bottom)] md:static md:border-t-0 md:pb-0 ${
         enLinea ? 'md:order-last md:w-full md:bg-transparent lg:not-amplio:order-none lg:not-amplio:w-auto' : 'md:border-b'
       }`}
@@ -190,9 +205,27 @@ function MenuPrincipal({ enLinea }: { enLinea: boolean }) {
   );
 }
 
+/** Cambia entre español e inglés. El idioma queda guardado en este navegador. */
+function SelectorIdioma() {
+  const { idioma, cambiar, t } = useIdioma();
+  return (
+    <button
+      type="button"
+      onClick={() => cambiar(idioma === 'es' ? 'en' : 'es')}
+      aria-label={t('idioma.cambiar')}
+      title={t('idioma.cambiar')}
+      className="flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-1 text-apoyo font-semibold hover:bg-profundo sm:px-3"
+    >
+      <Languages aria-hidden="true" className="hidden size-5 sm:block" />
+      {t('idioma.corto')}
+    </button>
+  );
+}
+
 export function Encabezado() {
   const { pathname } = useLocation();
   const { rol } = useSesion();
+  const { t } = useIdioma();
   const volver = volverDesde(pathname);
   const compra = puedeComprar(rol);
   const sobreFoto = useSobreFoto();
@@ -206,7 +239,7 @@ export function Encabezado() {
         <header className="flex flex-wrap items-center justify-between border-b border-trazo-debil px-4 py-2 md:hidden">
           <Link to={volver.a} className="inline-flex min-h-11 items-center gap-3 font-titulo font-medium">
             <ArrowLeft aria-hidden="true" className="size-6" />
-            {volver.texto}
+            {t(volver.texto)}
           </Link>
           {compra && <BotonCarrito className="text-fuerte" />}
         </header>
@@ -219,7 +252,7 @@ export function Encabezado() {
               : `gap-y-3 ${conBuscador(pathname) ? 'lg:not-amplio:grid lg:not-amplio:grid-cols-[1fr_minmax(0,30rem)_1fr]' : ''}`
           }`}
         >
-          <Link to="/" aria-label="CampoDirecto, inicio" className="justify-self-start rounded-lg">
+          <Link to="/" aria-label={t('encabezado.inicio')} className="justify-self-start rounded-lg">
             <Logo />
           </Link>
           {conBuscador(pathname) && (
@@ -228,13 +261,14 @@ export function Encabezado() {
             </div>
           )}
           {inicio && <MenuPrincipal enLinea />}
-          <div className="flex items-center gap-2 justify-self-end">
+          <div className="flex items-center gap-1 justify-self-end sm:gap-2">
             {!inicio && <Zona />}
+            <SelectorIdioma />
             {inicio && rol === 'visitante' && (
               <Link
                 to="/registro?rol=productor"
-                aria-label="Vender mi cosecha"
-                title="Vender mi cosecha"
+                aria-label={t('encabezado.vender')}
+                title={t('encabezado.vender')}
                 className="grid size-11 place-items-center rounded-full hover:bg-profundo"
               >
                 <Store aria-hidden="true" className="size-6" />

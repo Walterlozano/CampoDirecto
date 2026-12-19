@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Cargando, Fallo, MensajeError, MensajeExito } from '../componentes/Estados.tsx';
 import { Campo, leerCampos, useEnvio } from '../componentes/Formulario.tsx';
+import { TarjetaAvisos } from '../componentes/TarjetaAvisos.tsx';
 import { useDirecciones, useZonas } from '../datos/consultas.ts';
 import { obtenerServicios } from '../datos/repositorio.ts';
 import type { Perfil } from '../dominio/cuentas.ts';
@@ -46,6 +47,7 @@ export function Cuenta({ perfil }: { perfil: Perfil }) {
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <DatosPersonales key={perfil.id} perfil={perfil} />
         {perfil.rol === 'comprador' && <Direcciones usuarioId={perfil.id} />}
+        <TarjetaAvisos rol={perfil.rol} />
       </div>
     </div>
   );

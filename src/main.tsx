@@ -12,7 +12,9 @@ import { BrowserRouter } from 'react-router';
 import { App } from './App.tsx';
 import { ErrorInesperado } from './componentes/ErrorInesperado.tsx';
 import { ProveedorAccesibilidad } from './estado/accesibilidad.tsx';
+import { ProveedorAvisos } from './estado/avisos.tsx';
 import { ProveedorCarrito } from './estado/carrito.tsx';
+import { ProveedorIdioma } from './estado/idioma.tsx';
 import { ProveedorMunicipio } from './estado/municipio.tsx';
 import { ProveedorSesion } from './estado/sesion.tsx';
 import { describirError, nombreConsulta, registrar } from './observabilidad/registro.ts';
@@ -39,19 +41,23 @@ if (!raiz) throw new Error('Falta #root');
 createRoot(raiz).render(
   <StrictMode>
     <ErrorInesperado>
-      <QueryClientProvider client={consultas}>
-        <ProveedorSesion>
-          <ProveedorMunicipio>
-            <ProveedorCarrito>
-              <ProveedorAccesibilidad>
-                <BrowserRouter>
-                  <App />
-                </BrowserRouter>
-              </ProveedorAccesibilidad>
-            </ProveedorCarrito>
-          </ProveedorMunicipio>
-        </ProveedorSesion>
-      </QueryClientProvider>
+      <ProveedorIdioma>
+        <QueryClientProvider client={consultas}>
+          <ProveedorSesion>
+            <ProveedorAvisos>
+              <ProveedorMunicipio>
+                <ProveedorCarrito>
+                  <ProveedorAccesibilidad>
+                    <BrowserRouter>
+                      <App />
+                    </BrowserRouter>
+                  </ProveedorAccesibilidad>
+                </ProveedorCarrito>
+              </ProveedorMunicipio>
+            </ProveedorAvisos>
+          </ProveedorSesion>
+        </QueryClientProvider>
+      </ProveedorIdioma>
     </ErrorInesperado>
   </StrictMode>,
 );

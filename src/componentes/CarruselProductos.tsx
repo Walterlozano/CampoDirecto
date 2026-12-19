@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useId, useRef } from 'react';
 import { Link } from 'react-router';
 import type { Producto } from '../dominio/tipos.ts';
+import { useIdioma } from '../estado/idioma.tsx';
 import { TarjetaProducto } from './TarjetaProducto.tsx';
 
 const FLECHA =
@@ -18,6 +19,7 @@ export function CarruselProductos({
 }) {
   const id = useId();
   const lista = useRef<HTMLUListElement>(null);
+  const { t } = useIdioma();
 
   const desplazar = (sentido: -1 | 1) => {
     const ul = lista.current;
@@ -33,13 +35,13 @@ export function CarruselProductos({
         <div className="flex items-center gap-2">
           {verTodo && (
             <Link to={verTodo} className="enlace mr-2 inline-flex min-h-11 items-center">
-              Ver todo
+              {t('carrusel.verTodo')}
             </Link>
           )}
-          <button type="button" onClick={() => desplazar(-1)} aria-label={`${titulo}: anteriores`} className={FLECHA}>
+          <button type="button" onClick={() => desplazar(-1)} aria-label={t('carrusel.anteriores', { titulo })} className={FLECHA}>
             <ChevronLeft aria-hidden="true" className="size-5" />
           </button>
-          <button type="button" onClick={() => desplazar(1)} aria-label={`${titulo}: siguientes`} className={FLECHA}>
+          <button type="button" onClick={() => desplazar(1)} aria-label={t('carrusel.siguientes', { titulo })} className={FLECHA}>
             <ChevronRight aria-hidden="true" className="size-5" />
           </button>
         </div>

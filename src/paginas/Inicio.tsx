@@ -8,7 +8,8 @@ import { Isotipo } from '../componentes/Logo.tsx';
 import { MapaMunicipios } from '../componentes/MapaMunicipios.tsx';
 import { Portada } from '../componentes/Portada.tsx';
 import { useFincas, useProductos, useZonas } from '../datos/consultas.ts';
-import { CATEGORIAS, ETIQUETA_CATEGORIA, type Categoria } from '../dominio/tipos.ts';
+import { CATEGORIAS, type Categoria } from '../dominio/tipos.ts';
+import { useIdioma } from '../estado/idioma.tsx';
 import { useSesion } from '../estado/sesion.tsx';
 
 const FONDO: Record<Categoria, string> = {
@@ -18,37 +19,38 @@ const FONDO: Record<Categoria, string> = {
 };
 
 const PASOS = [
-  { Icono: ShoppingBasket, titulo: 'Elige tu cosecha', texto: 'Compara precio, finca de origen y cantidad disponible.' },
-  { Icono: Truck, titulo: 'Escoge cuándo llega', texto: 'Confirma tu dirección y el horario de entrega de tu zona.' },
-  { Icono: PackageCheck, titulo: 'Sigue tu pedido', texto: 'Mira cada estado, desde la finca hasta tu puerta.' },
-];
+  { Icono: ShoppingBasket, titulo: 'inicio.paso1', texto: 'inicio.paso1Texto' },
+  { Icono: Truck, titulo: 'inicio.paso2', texto: 'inicio.paso2Texto' },
+  { Icono: PackageCheck, titulo: 'inicio.paso3', texto: 'inicio.paso3Texto' },
+] as const;
 
 export function Inicio() {
   const productos = useProductos();
   const fincas = useFincas();
   const zonas = useZonas();
   const { perfil } = useSesion();
+  const { t, tn } = useIdioma();
   const frescos = productos.data?.filter((p) => p.disponible >= 1).slice(0, 8);
   const cubiertas = zonas.data?.filter((z) => z.entrega).length;
 
   const razones = [
-    { Icono: Tag, titulo: 'Precio del productor', texto: 'Sin intermediarios que lo suban.' },
-    { Icono: MapPin, titulo: 'Origen a la vista', texto: 'Sabes de qué finca viene.' },
-    { Icono: BadgeCheck, titulo: 'Productores validados', texto: 'Revisamos cada solicitud.' },
+    { Icono: Tag, titulo: t('inicio.razon.precio'), texto: t('inicio.razon.precioTexto') },
+    { Icono: MapPin, titulo: t('inicio.razon.origen'), texto: t('inicio.razon.origenTexto') },
+    { Icono: BadgeCheck, titulo: t('inicio.razon.validados'), texto: t('inicio.razon.validadosTexto') },
     {
       Icono: Truck,
-      titulo: 'Entrega en tu zona',
-      texto: cubiertas ? `Llegamos a ${cubiertas} municipios.` : 'Consulta tu municipio.',
+      titulo: t('inicio.razon.entrega'),
+      texto: cubiertas ? t('inicio.razon.entregaTexto', { n: cubiertas }) : t('inicio.razon.entregaConsulta'),
     },
   ];
 
   return (
     <>
-      <title>CampoDirecto | Productos frescos del Valle del Cauca</title>
+      <title>{t('inicio.titulo')}</title>
 
       <Portada />
 
-      <section aria-label="Por qué comprar en CampoDirecto" className="contenedor relative -mt-14 md:-mt-16">
+      <section aria-label={t('inicio.porQue')} className="contenedor relative -mt-14 md:-mt-16">
         <ul className="grid grid-cols-2 gap-x-4 gap-y-5 rounded-3xl bg-fondo p-5 shadow-alta max-sm:amplio:grid-cols-1 md:p-7 lg:grid-cols-4">
           {razones.map(({ Icono, titulo, texto }) => (
             <li key={titulo} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
@@ -67,7 +69,7 @@ export function Inicio() {
       <div className="contenedor flex flex-col gap-12 pt-10 md:gap-20 md:pt-16">
         <section aria-labelledby="categorias" className="flex flex-col gap-5">
           <h2 id="categorias" className="titulo-seccion">
-            Compra por categoría
+            {t('inicio.categorias')}
           </h2>
           <ul className="grid gap-3 sm:grid-cols-3 md:gap-5 sm:max-lg:amplio:grid-cols-1">
             {CATEGORIAS.map((c) => {
@@ -80,9 +82,9 @@ export function Inicio() {
                     className={`group relative flex h-full min-h-36 items-center justify-between gap-2 overflow-hidden rounded-3xl p-5 transition-shadow hover:shadow-alta sm:flex-col sm:items-start md:p-7 ${FONDO[c]}`}
                   >
                     <span>
-                      <span className="block font-titulo text-h4 font-semibold md:text-h3">{ETIQUETA_CATEGORIA[c]}</span>
+                      <span className="block font-titulo text-h4 font-semibold md:text-h3">{t(`categoria.${c}`)}</span>
                       <span className="block text-apoyo text-debil">
-                        {lista ? `${lista.length} ${lista.length === 1 ? 'producto' : 'productos'}` : ' '}
+                        {lista ? tn('general.productos', lista.length) : ' '}
                       </span>
                     </span>
                     {foto ? (
@@ -116,7 +118,7 @@ export function Inicio() {
           />
           <div className="flex flex-col justify-center gap-6 p-6 md:p-10 lg:p-12">
             <h2 id="pasos" className="titulo-seccion">
-              Comprar es así de fácil
+              {t('inicio.pasos')}
             </h2>
             <ol className="flex flex-col gap-5">
               {PASOS.map(({ Icono, titulo, texto }, i) => (
@@ -126,9 +128,9 @@ export function Inicio() {
                   </span>
                   <div>
                     <h3 className="text-h4 font-medium">
-                      {i + 1}. {titulo}
+                      {i + 1}. {t(titulo)}
                     </h3>
-                    <p className="text-debil">{texto}</p>
+                    <p className="text-debil">{t(texto)}</p>
                   </div>
                 </li>
               ))}
@@ -137,15 +139,15 @@ export function Inicio() {
         </section>
 
         <div>
-          {!frescos?.length && <h2 className="titulo-seccion mb-5">Frescos de hoy</h2>}
-          {productos.isPending && <Cargando texto="Cargando productos" />}
+          {!frescos?.length && <h2 className="titulo-seccion mb-5">{t('inicio.frescos')}</h2>}
+          {productos.isPending && <Cargando texto={t('inicio.cargando')} />}
           {productos.isError && <Fallo alReintentar={() => void productos.refetch()} />}
           {frescos &&
             (frescos.length > 0 ? (
-              <CarruselProductos titulo="Frescos de hoy" productos={frescos} verTodo="/productos" />
+              <CarruselProductos titulo={t('inicio.frescos')} productos={frescos} verTodo="/productos" />
             ) : (
-              <Vacio titulo="Hoy no hay productos disponibles.">
-                <p>Vuelve pronto: los productores actualizan su cosecha con frecuencia.</p>
+              <Vacio titulo={t('inicio.sinProductos')}>
+                <p>{t('inicio.sinProductosTexto')}</p>
               </Vacio>
             ))}
         </div>
@@ -154,10 +156,10 @@ export function Inicio() {
           <section aria-labelledby="productores" className="flex flex-col gap-5">
             <div className="flex flex-wrap items-end justify-between gap-x-4">
               <h2 id="productores" className="titulo-seccion">
-                Conoce a quien cultiva
+                {t('inicio.conoce')}
               </h2>
               <Link to="/productores" className="enlace inline-flex min-h-11 shrink-0 items-center">
-                Ver todos
+                {t('inicio.verTodos')}
               </Link>
             </div>
             <ul className="grid gap-3 sm:grid-cols-2 md:gap-5 lg:grid-cols-4">
@@ -203,12 +205,12 @@ export function Inicio() {
           >
             <div className="max-w-xl">
               <h2 id="vender" className="titulo-seccion">
-                ¿Cultivas en el Valle del Cauca?
+                {t('inicio.cultivas')}
               </h2>
-              <p className="mt-2">Publica tu cosecha, pon tu precio y vende directo a familias, restaurantes y tiendas.</p>
+              <p className="mt-2">{t('inicio.cultivasTexto')}</p>
             </div>
             <Link to="/registro?rol=productor" className="boton boton-claro boton-grande shrink-0">
-              Quiero vender
+              {t('inicio.quieroVender')}
             </Link>
           </section>
         )}

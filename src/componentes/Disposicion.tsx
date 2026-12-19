@@ -6,8 +6,9 @@ import { usaDatosDeEjemplo } from '../datos/repositorio.ts';
 import { resumirCarrito } from '../dominio/carrito.ts';
 import { formatoPrecio } from '../dominio/formato.ts';
 import { puedeComprar } from '../dominio/menu.ts';
-import { CATEGORIAS, ETIQUETA_CATEGORIA } from '../dominio/tipos.ts';
+import { CATEGORIAS } from '../dominio/tipos.ts';
 import { useCarrito } from '../estado/carrito.tsx';
+import { useIdioma } from '../estado/idioma.tsx';
 import { useSesion } from '../estado/sesion.tsx';
 import { BotonAccesibilidad, PanelAccesibilidad } from './Accesibilidad.tsx';
 import { Encabezado } from './Encabezado.tsx';
@@ -16,6 +17,7 @@ import { PanelCarrito } from './PanelCarrito.tsx';
 
 function Aviso() {
   const { aviso, abrirPanel } = useCarrito();
+  const { t } = useIdioma();
   return (
     <div
       role="status"
@@ -32,7 +34,7 @@ function Aviso() {
             onClick={abrirPanel}
             className="min-h-11 font-medium underline underline-offset-4 focus-visible:outline-fondo"
           >
-            Ver carrito
+            {t('general.verCarrito')}
           </button>
         </div>
       )}
@@ -45,6 +47,7 @@ function BarraCarrito() {
   const { pathname } = useLocation();
   const { lineas, abrirPanel } = useCarrito();
   const productos = useProductos();
+  const { t, tn } = useIdioma();
   const explora = pathname === '/' || pathname === '/productos' || pathname.startsWith('/productores');
   if (!explora || lineas.length === 0 || !productos.data) return null;
   const { grupos, total } = resumirCarrito(lineas, productos.data);
@@ -59,11 +62,9 @@ function BarraCarrito() {
         className="sin-espaciar flex min-h-14 w-full flex-wrap items-center gap-x-3 rounded-full bg-profundo px-5 text-fondo shadow-alta amplio:rounded-3xl amplio:py-1"
       >
         <ShoppingCart aria-hidden="true" className="size-5" />
-        <span className="text-apoyo">
-          {n} {n === 1 ? 'producto' : 'productos'}
-        </span>
+        <span className="text-apoyo">{tn('general.productos', n)}</span>
         <span className="ml-auto font-titulo font-semibold">{formatoPrecio(total)}</span>
-        <span className="text-apoyo font-medium underline underline-offset-4">Ver carrito</span>
+        <span className="text-apoyo font-medium underline underline-offset-4">{t('general.verCarrito')}</span>
       </button>
     </div>
   );
@@ -91,6 +92,7 @@ function ColumnaPie({ titulo, enlaces }: { titulo: string; enlaces: [ruta: strin
 
 function PieDePagina() {
   const { perfil } = useSesion();
+  const { t } = useIdioma();
   return (
     <footer className="sobre-verde relative isolate mt-14 bg-profundo text-fondo md:mt-24">
       <div className="relative h-44 overflow-hidden sm:h-60 lg:h-80">
@@ -100,11 +102,11 @@ function PieDePagina() {
 
       <div className="contenedor grid gap-x-8 gap-y-10 pt-4 pb-10 sm:grid-cols-3 md:pb-14 lg:grid-cols-[1.6fr_1fr_1fr_1fr] lg:pt-2">
         <div className="sm:col-span-3 lg:col-span-1">
-          <Link to="/" aria-label="CampoDirecto, inicio" className="inline-flex min-h-11 items-center rounded-lg">
+          <Link to="/" aria-label={t('encabezado.inicio')} className="inline-flex min-h-11 items-center rounded-lg">
             <Logo />
           </Link>
           <p className="mt-3 max-w-xs font-titulo text-h4 font-medium text-balance">
-            Del surco a tu mesa, sin intermediarios.
+            {t('pie.lema')}
           </p>
           <p className="mt-3 flex items-center gap-2 text-apoyo">
             <MapPin aria-hidden="true" className="size-4 shrink-0" />
@@ -113,31 +115,31 @@ function PieDePagina() {
         </div>
         <div className="grid grid-cols-2 gap-x-6 gap-y-8 max-sm:amplio:grid-cols-1 sm:contents">
           <ColumnaPie
-            titulo="Comprar"
+            titulo={t('pie.comprar')}
             enlaces={[
-              ...CATEGORIAS.map((c): [string, string] => [`/productos?categoria=${c}`, ETIQUETA_CATEGORIA[c]]),
-              ['/productores', 'Productores'],
+              ...CATEGORIAS.map((c): [string, string] => [`/productos?categoria=${c}`, t(`categoria.${c}`)]),
+              ['/productores', t('menu.productores')],
             ]}
           />
           <ColumnaPie
-            titulo="Ayuda"
+            titulo={t('pie.ayuda')}
             enlaces={[
-              ['/ayuda/entregas', 'Entregas y cobertura'],
-              ['/ayuda', 'Ayuda e información'],
-              ['/accesibilidad', 'Accesibilidad'],
-              ['/documentacion', 'Documentación'],
-              ['/estado', 'Estado del servicio'],
+              ['/ayuda/entregas', t('pie.entregas')],
+              ['/ayuda', t('encabezado.ayudaCompleta')],
+              ['/accesibilidad', t('pie.accesibilidad')],
+              ['/documentacion', t('menu.documentacion')],
+              ['/estado', t('pie.estado')],
             ]}
           />
           <ColumnaPie
-            titulo="Tu cuenta"
+            titulo={t('pie.tuCuenta')}
             enlaces={
               perfil
-                ? [['/cuenta', 'Mi cuenta']]
+                ? [['/cuenta', t('menu.cuenta')]]
                 : [
-                    ['/ingresar', 'Ingresar'],
-                    ['/registro', 'Crear cuenta'],
-                    ['/registro?rol=productor', 'Vender mi cosecha'],
+                    ['/ingresar', t('pie.ingresar')],
+                    ['/registro', t('pie.crearCuenta')],
+                    ['/registro?rol=productor', t('encabezado.vender')],
                   ]
             }
           />
@@ -148,14 +150,14 @@ function PieDePagina() {
       <div className="contenedor pb-48 md:pb-20">
         <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-t border-fondo/25 pt-5 text-apoyo">
           <div>
-            <p>Proyecto Integrador I · Universidad del Valle, sede Tuluá.</p>
-            {usaDatosDeEjemplo && <p>Los productos, fincas, precios y horarios son datos de ejemplo.</p>}
+            <p>{t('pie.proyecto')}</p>
+            {usaDatosDeEjemplo && <p>{t('pie.datosEjemplo')}</p>}
           </div>
           <a
             href="#contenido"
             className="inline-flex min-h-11 items-center gap-2 font-medium underline-offset-4 hover:underline"
           >
-            Volver arriba
+            {t('pie.volverArriba')}
             <ArrowUp aria-hidden="true" className="size-4" />
           </a>
         </div>
@@ -167,6 +169,7 @@ function PieDePagina() {
 export function Disposicion() {
   const { pathname } = useLocation();
   const { rol } = useSesion();
+  const { t } = useIdioma();
   const principal = useRef<HTMLElement>(null);
   const anterior = useRef(pathname);
 
@@ -183,7 +186,7 @@ export function Disposicion() {
         href="#contenido"
         className="sr-only focus:not-sr-only focus:absolute focus:z-40 focus:bg-fondo focus:p-3 focus:text-marca"
       >
-        Saltar al contenido
+        {t('general.saltar')}
       </a>
       <BotonAccesibilidad />
       <Encabezado />

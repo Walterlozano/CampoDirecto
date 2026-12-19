@@ -1,12 +1,13 @@
 import { useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { useProductos } from '../datos/consultas.ts';
+import { useIdioma } from '../estado/idioma.tsx';
 import { Buscador } from './Encabezado.tsx';
 import { VerificadorCobertura } from './VerificadorCobertura.tsx';
 
 const MODOS = [
-  { id: 'comprar', nombre: 'Comprar' },
-  { id: 'cobertura', nombre: 'Ver si llega a mi zona' },
+  { id: 'comprar', nombre: 'portada.comprar' },
+  { id: 'cobertura', nombre: 'portada.cobertura' },
 ] as const;
 
 /** Orden de entrada escalonada: cada bloque aparece un poco después del anterior. */
@@ -16,11 +17,12 @@ const paso = (i: number) => ({ '--i': i }) as CSSProperties;
 export function Portada() {
   const [modo, setModo] = useState<(typeof MODOS)[number]['id']>('comprar');
   const productos = useProductos();
+  const { t } = useIdioma();
   const sugeridos = productos.data?.filter((p) => p.disponible >= 1).slice(0, 4);
 
   return (
     <section
-      aria-label="Bienvenida"
+      aria-label={t('portada.region')}
       className="sobre-verde relative isolate flex overflow-hidden min-h-[min(92svh,48rem)] flex-col justify-center bg-profundo px-4 pt-24 pb-24 text-center text-fondo md:pt-32 md:pb-32 amplio:pt-12"
     >
       <img
@@ -40,26 +42,26 @@ export function Portada() {
           <span className="absolute inline-flex size-full animate-ping rounded-full bg-ambar opacity-75" />
           <span className="relative inline-flex size-2 rounded-full bg-ambar" />
         </span>
-        Cosecha fresca del Valle del Cauca
+        {t('portada.etiqueta')}
       </p>
 
       <h1
         style={paso(1)}
         className="texto-portada portada-entra mx-auto mt-5 max-w-4xl text-[clamp(2rem,6vw,4.5rem)] leading-[1.05] font-bold tracking-tight amplio:text-h1"
       >
-        Del surco a tu mesa, <span className="trazo-portada text-ambar">sin intermediarios.</span>
+        {t('portada.titulo')} <span className="trazo-portada text-ambar">{t('portada.tituloResaltado')}</span>
       </h1>
       <p
         style={paso(2)}
         className="texto-portada portada-entra mx-auto mt-6 max-w-2xl text-balance text-fondo/90 md:text-h4"
       >
-        Frutas, verduras y tubérculos del Valle del Cauca,{' '}
-        <strong className="font-semibold text-fondo">directo de quien los cultiva.</strong>
+        {t('portada.texto')}{' '}
+        <strong className="font-semibold text-fondo">{t('portada.textoResaltado')}</strong>
       </p>
 
       <div
         role="group"
-        aria-label="¿Qué quieres hacer?"
+        aria-label={t('portada.queHacer')}
         style={paso(3)}
         className="portada-entra mx-auto mt-8 inline-flex flex-wrap justify-center gap-1 rounded-full border border-fondo/20 bg-fuerte/45 p-1 shadow-alta backdrop-blur-md"
       >
@@ -71,7 +73,7 @@ export function Portada() {
             onClick={() => setModo(id)}
             className="min-h-11 rounded-full px-5 font-medium text-fondo/85 transition-[background-color,color,box-shadow] duration-300 hover:bg-fondo/10 hover:text-fondo aria-pressed:bg-fondo aria-pressed:font-semibold aria-pressed:text-profundo aria-pressed:shadow-suave"
           >
-            {nombre}
+            {t(nombre)}
           </button>
         ))}
       </div>
@@ -80,7 +82,7 @@ export function Portada() {
         {modo === 'comprar' ? (
           <>
             <Buscador grande />
-            <ul aria-label="Productos sugeridos" className="mt-4 flex min-h-11 flex-wrap justify-center gap-2">
+            <ul aria-label={t('portada.sugeridos')} className="mt-4 flex min-h-11 flex-wrap justify-center gap-2">
               {sugeridos?.map((p) => (
                 <li key={p.id}>
                   <Link

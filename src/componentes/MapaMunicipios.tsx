@@ -2,13 +2,15 @@ import { ExternalLink, MapPin, Sprout, Truck } from 'lucide-react';
 import { useState } from 'react';
 import { formatoPrecio } from '../dominio/formato.ts';
 import type { Finca, Zona } from '../dominio/tipos.ts';
+import { useIdioma } from '../estado/idioma.tsx';
 
 const lugar = (zona: Zona | null) => `${zona ? `${zona.nombre}, ` : ''}Valle del Cauca, Colombia`;
-const cuentaFincas = (n: number) => (n === 0 ? 'sin fincas aún' : `${n} ${n === 1 ? 'finca' : 'fincas'}`);
 
 /** Solo se ubica el municipio: la dirección de cada finca no es pública. */
 export function MapaMunicipios({ zonas, fincas }: { zonas: Zona[]; fincas: Finca[] }) {
   const [elegido, setElegido] = useState<string | null>(null);
+  const { idioma, t, tn } = useIdioma();
+  const cuentaFincas = (n: number) => (n === 0 ? t('mapa.sinFincas') : tn('mapa.fincas', n));
   const opciones = zonas.filter((z) => z.entrega || fincas.some((f) => f.municipio.id === z.id));
   const zona = opciones.find((z) => z.id === elegido) ?? null;
   const consulta = encodeURIComponent(lugar(zona));
@@ -20,23 +22,26 @@ export function MapaMunicipios({ zonas, fincas }: { zonas: Zona[]; fincas: Finca
     <section aria-labelledby="mapa" className="flex flex-col gap-5">
       <div>
         <h2 id="mapa" className="titulo-seccion">
-          De dónde viene y hasta dónde llega
+          {t('mapa.titulo')}
         </h2>
-        <p className="mt-1 text-debil">Elige un municipio para verlo en el mapa.</p>
+        <p className="mt-1 text-debil">{t('mapa.texto')}</p>
       </div>
 
       <div className="grid overflow-hidden rounded-3xl border border-trazo-debil bg-fondo shadow-suave lg:grid-cols-[19rem_1fr]">
         {/* Móvil: una fila que se desliza. Escritorio: una lista con el detalle de cada municipio. */}
         <div
           role="group"
-          aria-label="Municipios"
+          aria-label={t('mapa.municipios')}
           className="flex snap-x gap-2 overflow-x-auto border-b border-trazo-debil p-4 [scrollbar-width:none] lg:max-h-160 lg:snap-none lg:flex-col lg:overflow-y-auto lg:border-r lg:border-b-0 lg:p-3"
         >
           {[null, ...opciones].map((z) => {
             const activo = z?.id === zona?.id;
             const detalle = z
-              ? [z.entrega ? `Envío ${formatoPrecio(z.entrega.costoEnvio)}` : 'Sin entrega aún', cuentaFincas(fincasDe(z).length)]
-              : [`${conEntrega} municipios`, cuentaFincas(fincas.length)];
+              ? [
+                  z.entrega ? t('mapa.envio', { precio: formatoPrecio(z.entrega.costoEnvio) }) : t('mapa.sinEntrega'),
+                  cuentaFincas(fincasDe(z).length),
+                ]
+              : [t('mapa.nMunicipios', { n: conEntrega }), cuentaFincas(fincas.length)];
             return (
               <button
                 key={z?.id ?? 'todos'}
@@ -49,7 +54,7 @@ export function MapaMunicipios({ zonas, fincas }: { zonas: Zona[]; fincas: Finca
                   <MapPin aria-hidden="true" className="size-4" />
                 </span>
                 <span className="min-w-0">
-                  <span className="block">{z?.nombre ?? 'Todo el Valle'}</span>
+                  <span className="block">{z?.nombre ?? t('mapa.todoElValle')}</span>
                   <span className="hidden text-apoyo font-normal text-debil group-aria-pressed:text-fondo/85 lg:block">
                     {detalle.join(' · ')}
                   </span>
@@ -65,8 +70,8 @@ export function MapaMunicipios({ zonas, fincas }: { zonas: Zona[]; fincas: Finca
             {/* key: cada municipio monta un iframe nuevo y así no llena el historial del navegador. */}
             <iframe
               key={consulta}
-              title={`Mapa de Google: ${lugar(zona)}`}
-              src={`https://www.google.com/maps?q=${consulta}&z=${zona ? 12 : 9}&hl=es&output=embed`}
+              title={t('mapa.deGoogle', { lugar: lugar(zona) })}
+              src={`https://www.google.com/maps?q=${consulta}&z=${zona ? 12 : 9}&hl=${idioma}&output=embed`}
               loading="lazy"
               referrerPolicy="no-referrer"
               allowFullScreen
@@ -87,15 +92,15 @@ export function MapaMunicipios({ zonas, fincas }: { zonas: Zona[]; fincas: Finca
               <Truck aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-marca" />
               {zona
                 ? zona.entrega
-                  ? `Entregamos aquí. Envío: ${formatoPrecio(zona.entrega.costoEnvio)}`
-                  : 'Todavía no entregamos aquí.'
-                : `Entregamos en ${conEntrega} municipios.`}
+                  ? t('mapa.entregamosAqui', { precio: formatoPrecio(zona.entrega.costoEnvio) })
+                  : t('mapa.noEntregamos')
+                : t('mapa.entregamosEn', { n: conEntrega })}
             </p>
             <p className="flex items-start gap-2">
               <Sprout aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-marca" />
               {zona
-                ? fincasAqui.map((f) => f.nombre).join(', ') || 'Aún no hay fincas validadas aquí.'
-                : `${fincas.length} ${fincas.length === 1 ? 'finca validada' : 'fincas validadas'}.`}
+                ? fincasAqui.map((f) => f.nombre).join(', ') || t('mapa.sinFincasValidadas')
+                : tn('mapa.validadas', fincas.length)}
             </p>
             <a
               href={`https://www.google.com/maps/search/?api=1&query=${consulta}`}
@@ -103,9 +108,9 @@ export function MapaMunicipios({ zonas, fincas }: { zonas: Zona[]; fincas: Finca
               rel="noreferrer"
               className="boton boton-contorno mt-1 self-start text-apoyo"
             >
-              Abrir en Google Maps
+              {t('mapa.abrir')}
               <ExternalLink aria-hidden="true" className="size-4" />
-              <span className="sr-only">(pestaña nueva)</span>
+              <span className="sr-only">{t('mapa.pestanaNueva')}</span>
             </a>
           </div>
         </div>
